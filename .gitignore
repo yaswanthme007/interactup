@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.claude
+
+# Private team notes
+GUIDE.md
+PLAN.md
+STATUS.md
+*.docx

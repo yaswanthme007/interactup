@@ -1,0 +1,107 @@
+[
+  {
+    "name": "Megha",
+    "role": "President",
+    "trait": "Energetic | People-oriented | Cultivated mind",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "megha"
+  },
+  {
+    "name": "Nayna",
+    "role": "General Secretary",
+    "trait": "Stoic | Levelheaded optimistic voice | Resolute leader",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "nayna"
+  },
+  {
+    "name": "Farahan",
+    "role": "Core Member",
+    "trait": "Curious Initiator | Vocal Visionary",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "farahan"
+  },
+  {
+    "name": "Nishita",
+    "role": "Core Member",
+    "trait": "Driven Dreamer | Articulate Organizer",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "nishita"
+  },
+  {
+    "name": "Indhuja",
+    "role": "Core Member",
+    "trait": "Dynamic Explorer | Tech Catalyst",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "indhuja"
+  },
+  {
+    "name": "Deven",
+    "role": "Core Member",
+    "trait": "Resourceful Strategist | Inspiring Collaborator",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "deven"
+  },
+  {
+    "name": "Sai",
+    "role": "Core Member",
+    "trait": "Meticulous Planner | Operational Anchor",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "sai"
+  },
+  {
+    "name": "Ananya",
+    "role": "Core Member",
+    "trait": "Eloquent Communicator | Community Builder",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "ananya"
+  },
+  {
+    "name": "Somyaditya",
+    "role": "Core Member",
+    "trait": "Proactive Networker | Growth Catalyst",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "somyaditya"
+  },
+  {
+    "name": "Vedika",
+    "role": "Core Member",
+    "trait": "Empathetic Mentor | Creative Thinker",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "vedika"
+  },
+  {
+    "name": "Ankur",
+    "role": "Core Member",
+    "trait": "Dedicated Student Leader | Empowering Peers",
+    "tenure": "Tenure 2026 - 2027",
+    "image": null
+  },
+  {
+    "name": "Tauheed",
+    "role": "Core Member",
+    "trait": "Active Contributor | Youth Engagement Catalyst",
+    "tenure": "Tenure 2026 - 2027",
+    "image": null
+  },
+  {
+    "name": "Dhruv",
+    "role": "Core Member",
+    "trait": "Strategic Thinker | Initiative Driver",
+    "tenure": "Tenure 2026 - 2027",
+    "image": null
+  },
+  {
+    "name": "Shreenithi Shanmuganathan",
+    "role": "Core Member",
+    "trait": "New Energy",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "shreenithi"
+  },
+  {
+    "name": "Kritika",
+    "role": "Founder's Office",
+    "trait": "Smart and Responsible",
+    "tenure": "Tenure 2026 - 2027",
+    "image": "kritika"
+  }
+]

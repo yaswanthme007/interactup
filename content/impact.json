@@ -1,0 +1,110 @@
+{
+  "metrics": [
+    {
+      "sub": "Across 45+ premier institutions",
+      "num": "6,000+",
+      "label": "Active Student Members",
+      "id": "m1"
+    },
+    {
+      "sub": "Impromptu & parliamentary formats",
+      "label": "National Showcases",
+      "id": "m2",
+      "num": "120+"
+    },
+    {
+      "sub": "Tier-1 B-schools to regional universities",
+      "label": "Campus Chapters",
+      "id": "m3",
+      "num": "45+"
+    },
+    {
+      "num": "15,000+",
+      "label": "Peer Connections",
+      "id": "m4",
+      "sub": "Zero business-card transactional bias"
+    },
+    {
+      "num": "98%",
+      "sub": "Reported within first 3 speaking cohorts",
+      "id": "m5",
+      "label": "Anxiety Reduction"
+    }
+  ],
+  "heroLead": "InteractUp was born with a singular mission: to eradicate stage anxiety, dismantle transactional networking, and build a peer-led sanctuary where college students, young MBAs, and aspiring professionals discover the power of their voice.",
+  "heroTitle": "WHERE NERVOUS TALKERS BECOME NATIONAL LEADERS.",
+  "ctaHeading": "Ready to Experience the Movement?",
+  "pillars": [
+    {
+      "id": "p1",
+      "desc": "We throw away rehearsed scripts. Members practice spontaneous 2-minute table topics with instant, loving feedback, making fear on stage vanish forever.",
+      "title": "Fearless Impromptu Expression",
+      "icon": "mic"
+    },
+    {
+      "id": "p2",
+      "desc": "No corporate pretenses or resume bragging. First-year undergrads connect as genuine peers with top-tier MBA scholars and startup builders.",
+      "icon": "handshake",
+      "title": "Non-Transactional Fellowship"
+    },
+    {
+      "id": "p3",
+      "title": "Placement & Corporate Edge",
+      "icon": "briefcase",
+      "desc": "Members master spontaneous case studies, unstructured group discussions, and high-pressure interview storytelling that wins dream placements."
+    },
+    {
+      "id": "p4",
+      "title": "Mental Wellness & Sanctuary",
+      "icon": "heart",
+      "desc": "Academic burnout and social isolation are real. Our weekly curated wellness mixers offer an empathetic space to de-stress and be heard."
+    }
+  ],
+  "hallOfFame": [
+    {
+      "title": "National Inter-College Impromptu Debate Championship",
+      "tag": "Flagship Event",
+      "desc": "Over 1,200 delegates from across 35 campuses competed in spontaneous clash rounds, adjudicated by seasoned debate masters and corporate alumni.",
+      "id": "h1"
+    },
+    {
+      "tag": "Community Outreach",
+      "id": "h2",
+      "title": "Tier-2 & Tier-3 Equal Expression Fellowship",
+      "desc": "Sponsored 100% free speech coaching and English fluency cohorts for over 850 students from small-town colleges seeking equal placement footing."
+    },
+    {
+      "desc": "Partnered with industry directors and McKinsey/BCG alumni to deliver practical casing masterclasses and boardroom communication simulations.",
+      "id": "h3",
+      "title": "Corporate Leaders Fireside & Casing Conclave",
+      "tag": "Executive Mentorship"
+    }
+  ],
+  "testimonials": [
+    {
+      "quote": "In my first week at B-school, I shook every time a professor called my name. Four weeks at InteractUp completely rewired my confidence. I ended up placing in top-bracket consulting.",
+      "id": "t1",
+      "name": "Arjun S.",
+      "emoji": "grad",
+      "role": "MBA Student, Class of 2026"
+    },
+    {
+      "name": "Rhea K.",
+      "quote": "Most college clubs are about ego and hierarchy. InteractUp is the complete opposite. It is an authentic safe space where people genuinely cheer for your growth.",
+      "role": "Undergraduate Leader, Delhi Chapter",
+      "id": "t2",
+      "emoji": "sparkle"
+    },
+    {
+      "name": "Tanvi M.",
+      "role": "Core Committee Member",
+      "quote": "The Connect Circles saved my mental health during placement season. Having a group of 5,000 supportive peers behind you makes you unstoppable.",
+      "emoji": "heart",
+      "id": "t3"
+    }
+  ],
+  "ctaPartnerUrl": "https://forms.gle/EJ5njy2RpcLyCZdo7",
+  "heroTag": "Global Movement - 6,000+ Voices",
+  "ctaWhatsappUrl": "https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0",
+  "ctaBody": "Join 5,000+ ambitious students across India. Participate in our next impromptu speaking challenge or bring an InteractUp chapter to your college."
+}
