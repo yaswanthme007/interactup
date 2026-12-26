@@ -2,9 +2,11 @@ import meta from '@/content/events.json'
 import source from '@/content/competitions-source.json'
 
 export type Ev = { id: string; title: string; desc: string; link: string; type: string; summary: string; opens: string | null; closes: string | null; team: string; mode: string; reward: string | null }
-export const events: Ev[] = meta.map(({ source: s, ...m }) => {
-  const c = source.find(x => x.id === s)!
-  return { ...m, title: c.title, desc: c.desc.replace(/^Social Experiences Brand\n/, ''), link: c.link }
+type Row = Omit<Ev, 'title' | 'desc' | 'link'> & { source?: string; title?: string; desc?: string; link?: string }
+// Titles and links come from InteractUp's own list unless events.json gives its own, as events added in the editor do.
+export const events: Ev[] = (meta as Row[]).map(({ source: s, ...m }) => {
+  const c = source.find(x => x.id === s)
+  return { ...m, title: m.title ?? c?.title ?? 'Event', desc: (m.desc ?? c?.desc ?? '').replace(/^Social Experiences Brand\n/, ''), link: m.link ?? c?.link ?? '/events' }
 })
 export const isOpen = (e: Ev, now: number) => !e.closes || Date.parse(e.closes) > now
 export const niceDate = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(Date.parse(iso) - 1000))

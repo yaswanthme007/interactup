@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { voice } from '@/lib/voice'
 import list from '@/content/topics.json'
 import { useSentence } from '@/lib/sentence'
+import { drawWave, measure, type Result } from '@/lib/measure'
+import { addRound, readRounds, type Round } from '@/lib/practice'
+import { compare } from '@/lib/coach'
 
-const LEN = 30, FILL = /\b(um+|uh+|erm+|hmm+|like|basically|actually|literally|you know|i mean|sort of|kind of)\b/gi
-type Result = { talk: number; pause: number; steady: number | null; words: number | null; wpm: number | null; fillers: number | null; text: string; wave: number[] }
+const LEN = 30
 type Step = 'ready' | 'asking' | 'count' | 'live' | 'done' | 'blocked'
 
 function advice(r: Result): { say: string; href: string; go: string } {
@@ -20,7 +22,7 @@ function advice(r: Result): { say: string; href: string; go: string } {
 
 export function Booth() {
   const mine = useSentence(), topics = useMemo(() => (mine ? [mine, ...list] : list), [mine])
-  const [step, setStep] = useState<Step>('ready'), [t, setT] = useState(0), [topic, setTopic] = useState(0), [write, setWrite] = useState(false), [can, setCan] = useState(false), [live, setLive] = useState(''), [res, setRes] = useState<Result | null>(null)
+  const [step, setStep] = useState<Step>('ready'), [t, setT] = useState(0), [topic, setTopic] = useState(0), [write, setWrite] = useState(false), [can, setCan] = useState(false), [live, setLive] = useState(''), [res, setRes] = useState<Result | null>(null), [moved, setMoved] = useState<ReturnType<typeof compare>>(null)
   const bub = useRef<SVGSVGElement>(null), wave = useRef<HTMLCanvasElement>(null), run = useRef<{ id: number; t0: number; rec: any; samples: number[]; text: string; stopped: boolean }>({ id: 0, t0: 0, rec: null, samples: [], text: '', stopped: true })
   useEffect(() => { setCan('SpeechRecognition' in window || 'webkitSpeechRecognition' in window); setTopic(sessionStorage.getItem('sentence') ? 0 : Math.floor(Math.random() * list.length)); const r = run.current; return () => { r.stopped = true; clearInterval(r.id); r.rec?.abort?.(); voice.stop() } }, [])
   useEffect(() => { let id = 0, l = 0; const f = () => { l += (voice.level - l) * 0.25; bub.current?.style.setProperty('--l', l.toFixed(3)); id = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(id) }, [])
@@ -45,12 +47,8 @@ export function Booth() {
   }
   const finish = () => {
     const r = run.current; if (r.stopped) return; r.stopped = true; clearInterval(r.id); try { r.rec?.stop() } catch {}
-    voice.stop(); const s = r.samples, sorted = [...s].sort((a, b) => a - b), floor = sorted[Math.floor(s.length * 0.15)] ?? 0, gate = Math.max(0.014, Math.min(floor * 2.2, 0.05))
-    const step = s.length ? Math.min(LEN, (performance.now() - r.t0) / 1000) / s.length : 0.05; let gap = 0, pause = 0, on = 0; const loud: number[] = []; let begun = false
-    for (const x of s) { if (x > gate) { on++; loud.push(x); gap = 0; begun = true } else if (begun) { gap++; pause = Math.max(pause, gap) } }
-    const avg = loud.reduce((a, b) => a + b, 0) / (loud.length || 1), sd = Math.sqrt(loud.reduce((a, b) => a + (b - avg) ** 2, 0) / (loud.length || 1)), talkS = on * step
-    const words = r.rec && r.text ? r.text.split(/\s+/).length : null, bins = 96, per = Math.max(1, s.length / bins)
-    setRes({ talk: talkS, pause: pause * step, steady: loud.length > 40 ? Math.round(Math.max(0, Math.min(100, 118 - (sd / avg) * 100))) : null, words, wpm: words && talkS > 3 ? Math.round(words / (s.length * step / 60)) : null, fillers: words ? (r.text.match(FILL) || []).length : null, text: r.text, wave: Array.from({ length: bins }, (_, i) => Math.max(0, ...s.slice(Math.floor(i * per), Math.floor((i + 1) * per)))) })
+    voice.stop(); const m = measure(r.samples, Math.min(LEN, (performance.now() - r.t0) / 1000), r.rec && r.text ? r.text : null), round: Round = { at: Date.now(), mode: 'booth', topic: topics[topic % topics.length], len: LEN, talk: m.talk, pause: m.pause, steady: m.steady, wpm: m.wpm, fillers: m.fillers, lang: 'en' }
+    setRes(m); setMoved(m.talk >= 3 ? compare(round, readRounds()) : null); if (m.talk >= 3) addRound(round)
     setStep('done')
   }
   const again = () => { setTopic(n => (n + 1 + Math.floor(Math.random() * (topics.length - 1))) % topics.length); setStep('ready'); setRes(null); setLive('') }
@@ -83,10 +81,10 @@ export function Booth() {
       {step === 'done' && res && tip && <div tabIndex={-1} ref={n => n?.focus({ preventScroll: true })}>
         <h1>You said it.</h1><canvas ref={wave} className="wave" width={960} height={160} role="img" aria-label="Your volume over the thirty seconds" />
         <dl className="scores"><div><dt>Longest pause</dt><dd>{res.pause.toFixed(1)} s</dd></div><div><dt>Steady volume</dt><dd>{res.steady === null ? 'Too short' : res.steady + '%'}</dd></div>{res.wpm !== null && <div><dt>Words a minute</dt><dd>{res.wpm}</dd></div>}{res.fillers !== null && <div><dt>Filler words</dt><dd>{res.fillers}</dd></div>}</dl>
+        {moved && moved.length > 0 && <p className="since">Since your last thirty seconds: {moved.map(m => `${m.label.toLowerCase()} ${m.was}${m.unit} to ${m.now}${m.unit}`).join(', ')}.</p>}
         <p className="tip">{tip.say}</p>
-        <div className="row"><button className="btn" onClick={again}>Go again</button><Link className="btn line" href={tip.href}>{tip.go}</Link><button className="link" onClick={save}>Save my result card</button><a className="link" href="https://chat.whatsapp.com/DP8whg5bU2RAB50nalQCEU?mode=ac_t" target="_blank" rel="noopener">Share it in the WhatsApp group</a></div>
+        <div className="row"><button className="btn" onClick={again}>Go again</button><Link className="btn line" href="/hall">Try it on a stage</Link><Link className="btn line" href={tip.href}>{tip.go}</Link><button className="link" onClick={save}>Save my result card</button><a className="link" href="https://chat.whatsapp.com/DP8whg5bU2RAB50nalQCEU?mode=ac_t" target="_blank" rel="noopener">Share it in the WhatsApp group</a></div>
         {res.text && <details className="said"><summary>What you said</summary><p>{res.text}</p></details>}</div>}
     </div>
   </div>
 }
-function drawWave(c: HTMLCanvasElement, w: number[]) { const g = c.getContext('2d')!, m = Math.max(...w, 0.02); g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#ff8fb6'; w.forEach((v, i) => { const h = 6 + (v / m) * 150; g.fillRect(i * 10, (160 - h) / 2, 6, h) }) }

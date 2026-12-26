@@ -4,9 +4,12 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { smoothScroll, settle } from '@/lib/scroll'
 import { setSound, useSound } from '@/lib/sound'
+import { loadPrefs, setPrefs, usePrefs } from '@/lib/prefs'
+import { useT } from '@/lib/lang'
+import { Finder } from './Finder'
 
-const nav = [['/programs', 'Programs'], ['/events', 'Events'], ['/speak', 'Speak'], ['/colleges', 'Colleges'], ['/partners', 'Partners']] as const
-export const pageColor: Record<string, string> = { '/': '#cb220f', '/programs': '#a9cbf0', '/events': '#cb220f', '/speak': '#1f0410', '/colleges': '#ff9dbf', '/partners': '#a9cbf0', '/about': '#ff9dbf', '/join': '#ff9dbf', '/immersion': '#cb220f', '/streak': '#1f0410' }
+const nav = [['/programs', 'Programs'], ['/events', 'Events'], ['/speak', 'Speak'], ['/hall', 'The hall'], ['/colleges', 'Colleges'], ['/partners', 'Partners']] as const
+export const pageColor: Record<string, string> = { '/': '#cb220f', '/programs': '#a9cbf0', '/events': '#cb220f', '/speak': '#1f0410', '/colleges': '#ff9dbf', '/partners': '#a9cbf0', '/about': '#ff9dbf', '/join': '#ff9dbf', '/immersion': '#cb220f', '/streak': '#1f0410', '/hall': '#1f0410', '/together': '#1f0410', '/progress': '#ffd0dc', '/record': '#ff9dbf', '/editor': '#cb220f' }
 
 export function BubbleMark({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 48 40" aria-hidden="true"><path fill="currentColor" d="M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z" /></svg>
@@ -61,7 +64,7 @@ function Transition() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname(), [float, setFloat] = useState(false), [open, setOpen] = useState(false), [motion, setMotion] = useState(true), sound = useSound()
+  const path = usePathname(), [float, setFloat] = useState(false), [open, setOpen] = useState(false), [motion, setMotion] = useState(true), [find, setFind] = useState(false), sound = useSound(), prefs = usePrefs(), t = useT()
   const dlg = useRef<HTMLDialogElement>(null), list = useRef<HTMLUListElement>(null), blob = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -72,6 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const off = localStorage.getItem('motion') === 'off'; setMotion(!off); document.documentElement.dataset.motion = off ? 'off' : 'on'; smoothScroll(!off)
     return () => { smoothScroll(false); removeEventListener('scroll', f); removeEventListener('pointermove', p) }
   }, [])
+  useEffect(() => { loadPrefs(); if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}) }, [])
   useEffect(() => { setOpen(false); settle() }, [path])
   useEffect(() => { const d = dlg.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close() }, [open])
   useLayoutEffect(() => {
@@ -80,31 +84,33 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [path, float])
   const toggle = () => { const n = !motion; setMotion(n); document.documentElement.dataset.motion = n ? 'on' : 'off'; localStorage.setItem('motion', n ? 'on' : 'off'); smoothScroll(n) }
 
-  const dark = ['/', '/speak', '/streak', '/events', '/immersion'].includes(path) || !(path in pageColor)
+  const dark = ['/', '/speak', '/streak', '/events', '/immersion', '/hall', '/together', '/editor'].includes(path) || !(path in pageColor)
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <header className={`bar ${float ? 'float' : ''} ${dark ? 'dark' : ''}`}>
       <Link href="/" className="brand"><BubbleMark />InteractUp</Link>
-      <nav aria-label="Main"><ul ref={list}>{nav.map(([h, t]) => <li key={h}><Link href={h} aria-current={path === h ? 'page' : undefined}>{t}</Link></li>)}</ul><span ref={blob} className="here" aria-hidden="true"><BubbleMark /></span></nav>
+      <nav aria-label="Main"><ul ref={list}>{nav.map(([h, n]) => <li key={h}><Link href={h} aria-current={path === h ? 'page' : undefined}>{t(n)}</Link></li>)}</ul><span ref={blob} className="here" aria-hidden="true"><BubbleMark /></span></nav>
+      <button className="find" onClick={() => setFind(true)} aria-haspopup="dialog" aria-label="Search" title="Search (press /)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button>
       <button className="sound" onClick={() => setSound(!sound)} aria-pressed={sound} aria-label="Sound" title={sound ? 'Turn sound off' : 'Turn sound on'}><i /><i /><i /><i /></button>
-      <Link href="/join" className="btn small">Join</Link>
-      <button className="burger" onClick={() => setOpen(true)} aria-haspopup="dialog">Menu</button>
+      <Link href="/join" className="btn small">{t('Join')}</Link>
+      <button className="burger" onClick={() => setOpen(true)} aria-haspopup="dialog">{t('Menu')}</button>
     </header>
     <dialog ref={dlg} className="menu" onClose={() => setOpen(false)} aria-label="Menu">
-      <button className="burger" onClick={() => setOpen(false)}>Close</button>
-      <ul>{[['/', 'Home'], ...nav, ['/immersion', 'Delhi immersion'], ['/about', 'About']].map(([h, t]) => <li key={h}><Link href={h} onClick={() => path === h && setOpen(false)} aria-current={path === h ? 'page' : undefined}>{t}</Link></li>)}</ul>
-      <Link href="/join" className="btn">Join InteractUp</Link>
+      <button className="burger" onClick={() => setOpen(false)}>{t('Close')}</button>
+      <ul>{[['/', 'Home'], ...nav, ['/together', 'Together'], ['/progress', 'Your garland'], ['/immersion', 'Delhi immersion'], ['/about', 'About']].map(([h, n]) => <li key={h}><Link href={h} onClick={() => path === h && setOpen(false)} aria-current={path === h ? 'page' : undefined}>{t(n)}</Link></li>)}</ul>
+      <Link href="/join" className="btn">{t('Join InteractUp')}</Link>
     </dialog>
     <main id="main" tabIndex={-1}>{children}</main>
     <footer className="foot">
       <p className="foot-line">You don’t have to be great to start, but you have to start to be great.</p>
       <div className="foot-cols">
-        <ul><li><Link href="/programs">Programs</Link></li><li><Link href="/events">Events</Link></li><li><Link href="/speak">Speak for 30 seconds</Link></li><li><Link href="/streak">Streak ladder</Link></li></ul>
-        <ul><li><Link href="/colleges">Start a campus chapter</Link></li><li><Link href="/immersion">Delhi immersion</Link></li><li><Link href="/partners">Partner with us</Link></li><li><Link href="/about">About and committee</Link></li></ul>
+        <ul><li><Link href="/programs">Programs</Link></li><li><Link href="/events">Events</Link></li><li><Link href="/speak">Speak for 30 seconds</Link></li><li><Link href="/hall">The hall</Link></li><li><Link href="/progress">Your garland</Link></li><li><Link href="/together">Together</Link></li><li><Link href="/streak">Streak ladder</Link></li></ul>
+        <ul><li><Link href="/colleges">Start a campus chapter</Link></li><li><Link href="/immersion">Delhi immersion</Link></li><li><Link href="/partners">Partner with us</Link></li><li><Link href="/about">About and committee</Link></li><li><Link href="/editor">Edit events</Link></li></ul>
         <ul><li><a href="https://chat.whatsapp.com/HrgxdxPQEn9DAlp4PFH6d0" target="_blank" rel="noopener">WhatsApp community</a></li><li><a href="https://www.linkedin.com/company/interactup/" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="https://www.instagram.com/interactup/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://interactup.in/streak" target="_blank" rel="noopener">Verify a certificate</a></li></ul>
-        <div><button className="plain" onClick={toggle} aria-pressed={!motion}>{motion ? 'Pause all motion' : 'Resume motion'}</button><p className="fine">A concept redesign made for the InteractUp Nexus National Hackathon, not InteractUp’s official site. India boundary: <a href="https://github.com/datameet/maps" target="_blank" rel="noopener">DataMeet</a>, CC BY 4.0.</p></div>
+        <div className="comfort"><div className="pills" role="group" aria-label="Language of the home story and menu">{([['en', 'English'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']] as const).map(([k, n]) => <button key={k} lang={k} aria-pressed={prefs.ui === k} onClick={() => setPrefs({ ui: k })}>{n}</button>)}</div><button className="plain" onClick={() => setPrefs({ big: !prefs.big })} aria-pressed={prefs.big}>{prefs.big ? 'Normal text' : 'Larger text'}</button><button className="plain" onClick={() => setPrefs({ contrast: !prefs.contrast })} aria-pressed={prefs.contrast}>{prefs.contrast ? 'Normal contrast' : 'High contrast'}</button><button className="plain" onClick={toggle} aria-pressed={!motion}>{motion ? 'Pause all motion' : 'Resume motion'}</button><p className="fine">A concept redesign made for the InteractUp Nexus National Hackathon, not InteractUp’s official site. India boundary: <a href="https://github.com/datameet/maps" target="_blank" rel="noopener">DataMeet</a>, CC BY 4.0.</p></div>
       </div>
     </footer>
+    <Finder open={find} setOpen={setFind} motion={motion} toggleMotion={toggle} />
     <Transition />
   </>
 }

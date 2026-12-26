@@ -121,7 +121,8 @@ const BACK = /* glsl */ `
     if(uTextA>.001){
       vec2 px = vec2(vUv.x, 1.-vUv.y); vec2 t = (px-uText.xy)/uText.zw;
       t.y += sin(t.x*14.-uTime*9.)*uVoice*.05; t.x += sin(t.y*9.+uTime*7.)*uVoice*.006;
-      if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.) c = mix(c,uInk,texture2D(tText,vec2(t.x,1.-t.y)).a*uTextA);
+      float ta = texture2D(tText,vec2(t.x,1.-t.y)).a; // read outside the test below, or a faint line shows at the edge
+      if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.) c = mix(c,uInk,ta*uTextA);
     }
     // Light gathers under the glass, with a soft shade around it.
     vec2 s = (p-uCast-vec2(.35,-.75)); float o = dot(s*vec2(.8,1.15),s*vec2(.8,1.15));

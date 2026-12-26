@@ -1,8 +1,9 @@
 // Measures how loud you are, on the device. Nothing is recorded or sent anywhere.
-type Voice = { level: number; raw: number; on: boolean; held: boolean; start(): Promise<void>; stop(): void; hold(v: boolean): void }
+type Voice = { readonly stream: MediaStream | null; level: number; raw: number; on: boolean; held: boolean; start(): Promise<void>; stop(): void; hold(v: boolean): void }
 let ctx: AudioContext | null = null, stream: MediaStream | null = null, timer = 0
 
 export const voice: Voice = {
+  get stream() { return stream },
   level: 0, raw: 0, on: false, held: false,
   async start() {
     if (voice.on) return

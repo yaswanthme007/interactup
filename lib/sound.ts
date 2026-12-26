@@ -27,3 +27,13 @@ export function note(i: number, wait = 0) { const f = hz(i); tone(f, f, 1.1, 0.3
 export const pop = (i = 0) => { tone(260 + i * 60, 900 + i * 90, 0.13, 0.4); note(i + 3, 0.05) }
 export const dull = () => tone(150, 95, 0.22, 0.35, 'triangle')
 export const chord = () => [0, 2, 4, 5, 7].forEach((n, i) => note(n + 2, i * 0.09))
+/** Breath and hands: a short burst of filtered noise. */
+function hiss(len: number, vol: number, freq: number, wait = 0, q = 0.8) {
+  if (!on || !ctx || !out) return
+  const t = ctx.currentTime + wait, n = Math.floor(ctx.sampleRate * len), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.4)
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(out); s.start(t)
+}
+export const applause = (size = 1) => { const n = Math.round(30 + 150 * size); for (let i = 0; i < n; i++) hiss(0.05, 0.16 + Math.random() * 0.16, 900 + Math.random() * 1700, Math.pow(Math.random(), 1.25) * (1.4 + size * 2.2), 0.7) }
+export const cough = () => { hiss(0.16, 0.5, 520, 0, 1.2); hiss(0.22, 0.42, 430, 0.24, 1.2) }
+export const whisper = () => { for (let i = 0; i < 9; i++) hiss(0.09 + Math.random() * 0.08, 0.09, 2600 + Math.random() * 1800, i * 0.13, 1.6) }
+export const smash = () => { for (let i = 0; i < 16; i++) { const f = 1400 + Math.random() * 3800; tone(f, f * 0.96, 0.25 + Math.random() * 0.6, 0.07, 'sine', Math.random() * 0.3) } hiss(0.3, 0.5, 3200) }

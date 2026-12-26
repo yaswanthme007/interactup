@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Story } from '@/story/Story'
 import { OpenNow } from '@/components/Events'
+import { HallStory } from '@/components/HallStory'
 import { Faces } from '@/components/Faces'
 import { Spoken } from '@/components/Words'
 import { promises, intro } from '@/content/site'
@@ -9,6 +10,7 @@ import impact from '@/content/impact.json'
 export default function Home() {
   return <>
     <Story />
+    <HallStory />
     <Faces />
     <section className="wrap after"><h2 className="big">Open right now</h2><OpenNow /><p><Link className="link" href="/events">All competitions, reels and announcements</Link></p></section>
     <section className="band dark"><div className="wrap">

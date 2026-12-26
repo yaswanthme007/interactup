@@ -112,6 +112,7 @@ export class Engine {
   private hg = glass(); private ng = glass('#ffffff', 1.2)
   private u: Record<string, { value: any }>; private N: number; private data!: ReturnType<typeof buildTextures>
   private raf = 0; private last = 0; private time = 0; private slow = 0; private dpr: number; private swap = 0; private courage = 0; private jolt = 0; private born = 0; private warm = new THREE.Color('#b3194a')
+  private broken = 0; private shards = Array.from({ length: 64 }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), s: 0, r: 0 })); private bits!: THREE.InstancedMesh; private bg = glass('#ffd9e4', 0.7)
   private pointer = new THREE.Vector2(99, 99); private pointerTo = new THREE.Vector2(99, 99); private follow = new THREE.Vector2()
   private hi = 0; private hiAmt = new Float32Array(RING + 1); private oddSpin = 1; private level = 0; private dummy = new THREE.Object3D(); private tc = new THREE.Color()
 
@@ -119,7 +120,8 @@ export class Engine {
     const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches
     this.N = small ? 2400 : 6000; this.dpr = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75)
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    this.hg.u.tBack.value = this.ng.u.tBack.value = this.behind.rt.texture; this.cam.position.z = 16
+    this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0).scale(1, 1.5, 0.28), this.bg.m, 64); this.bits.frustumCulled = false; this.bits.visible = false
+    this.hg.u.tBack.value = this.bg.u.tBack.value = this.ng.u.tBack.value = this.behind.rt.texture; this.cam.position.z = 16
     this.u = { tPos: { value: null }, tCol: { value: null }, uRows: { value: 1 }, uA: { value: 0 }, uB: { value: 0 }, uMix: { value: 0 }, uTime: { value: 0 }, uMotion: { value: 1 }, uOdd: { value: -1 }, uOddAmt: { value: 0 }, uPR: { value: 1.1 }, uPointer: { value: this.pointer }, uRipple: { value: new THREE.Vector2() }, uRT: { value: -1 }, uNear: { value: 0 }, uGlow: { value: 0 }, uCount: { value: 1.1 } }
     const lacquer = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: CROWD, fragmentShader: LACQUER })
     // Sixty can get large and are smooth; the other thousands are only ever dots.
@@ -133,7 +135,7 @@ export class Engine {
     const dg = new THREE.SphereGeometry(0.135, 32, 24), dm = pearl()
     for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(dg, dm); d.layers.set(1); this.dots.push(d); this.scene.add(d) }
     this.back.mesh.layers.set(1)
-    this.scene.add(this.back.mesh, this.shelf, this.crowd, this.near, this.hero)
+    this.scene.add(this.back.mesh, this.shelf, this.crowd, this.near, this.hero, this.bits)
     if (opts.headline) this.head = new Headline(opts.headline, this.back)
     this.resize(); document.fonts?.ready.then(() => this.head?.draw())
     this.last = performance.now(); this.raf = requestAnimationFrame(this.tick)
@@ -163,6 +165,10 @@ export class Engine {
   /** Where the first bubble is at this moment, in CSS pixels. */
   heroNow() { const h = this.hero, [x, y] = this.toScreen(h.position.x, h.position.y); return { x, y, w: (h.scale.x * 2.44 * this.height) / this.layout.H, tilt: h.rotation.y } }
   highlight(i: number) { this.hi = i }
+  /** Draw the heading again, after its words change. */
+  redraw() { this.head?.draw() }
+  /** Shout, and the glass breaks. A new bubble is blown a moment later. */
+  shatter() { if (this.broken > 0 || this.phase > 0.4) return false; this.broken = 2.1; this.shards.forEach((s, i) => { const a = rand(i) * TAU, b = (rand(i + 40) - 0.5) * 2, k = 2.6 + rand(i + 90) * 5; s.p.set(Math.cos(a) * this.hero.scale.x * 0.9 * rand(i + 7), b * this.hero.scale.y * 0.7, rand(i + 3) * 0.8).add(this.hero.position); s.v.set(Math.cos(a) * k, b * k + 2.2, (rand(i + 60) - 0.3) * 5); s.s = 0.08 + rand(i + 21) * 0.2; s.r = rand(i + 77) * 9 }); return true }
   odd(i: number) { this.u.uOdd.value = i; this.oddSpin = 0 }
   get oddIndex() { return this.u.uOdd.value as number }
 
@@ -197,9 +203,10 @@ export class Engine {
     const calm = s > 6.4 ? 0.15 : 1, tx = has ? this.pointer.x - this.hero.position.x : 0, ty = has ? this.pointer.y - this.hero.position.y : 0, clamp = (n: number, k: number) => Math.max(-k, Math.min(k, n)), sway = still ? 0 : 1
     this.hero.rotation.y += ((clamp(tx * 0.06, 0.45) + Math.sin(t * 0.6) * 0.16 * sway) * calm + sw * Math.PI - this.hero.rotation.y) * ease(8)
     this.hero.rotation.x += ((clamp(-ty * 0.06, 0.32) + Math.sin(t * 0.47) * 0.08 * sway) * calm - this.hero.rotation.x) * ease(5)
-    this.hero.visible = sx > 0.03; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : 0; this.hg.u.uVoice.value = Math.min(1, this.level + this.jolt * 0.75 + rush)
+    if (this.broken > 0) { this.broken -= dt; const D = this.dummy; this.shards.forEach((q, i) => { q.v.y -= dt * 9.5; q.p.addScaledVector(q.v, dt); D.position.copy(q.p); D.rotation.set(q.r + t * 5, q.r * 2 + t * 4, q.r); D.scale.setScalar(q.s * Math.min(1, this.broken * 1.6)); D.updateMatrix(); this.bits.setMatrixAt(i, D.matrix) }); this.bits.instanceMatrix.needsUpdate = true; if (this.broken <= 0) { this.born = 0; this.jolt = 0 } }
+    this.bits.visible = this.broken > 0; this.hero.visible = sx > 0.03 && this.broken <= 0; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : 0; this.hg.u.uVoice.value = Math.min(1, this.level + this.jolt * 0.75 + rush)
     const dots = mix(A.dots, B.dots) * (this.hideDots ? 0 : 1) * (this.spoken ? 1 - smooth((s - 0.4) / 0.3) : 1)
-    this.dots.forEach((d, i) => { d.position.set((i - 1) * 0.47, still || s > 0.6 ? 0 : Math.max(0, Math.sin(t * 4.2 - i * 0.75)) * 0.17, 0).multiply(this.hero.scale).applyEuler(this.hero.rotation).add(this.hero.position); d.scale.setScalar(Math.max(0.0001, sx * Math.min(1, dots * 1.6))); d.visible = dots > 0.02 })
+    this.dots.forEach((d, i) => { d.position.set((i - 1) * 0.47, still || s > 0.6 ? 0 : Math.max(0, Math.sin(t * 4.2 - i * 0.75)) * 0.17, 0).multiply(this.hero.scale).applyEuler(this.hero.rotation).add(this.hero.position); d.scale.setScalar(Math.max(0.0001, sx * Math.min(1, dots * 1.6))); d.visible = dots > 0.02 && this.broken <= 0 })
 
     // The thirteen that are also glass
     this.near.visible = s > 2.02 && s < 4.98
@@ -219,7 +226,7 @@ export class Engine {
 
     this.back.set(LOOKS[a], LOOKS[a + 1], m, CLOSING[a]); if (a === 1) b.uA1.value.lerp(this.warm, this.courage * 0.75); if (a === 0) b.uB1.value.lerp(this.warm, this.courage * 0.75); b.uLight.value.set(this.hero.position.x, this.hero.position.y); b.uCast.value.copy(b.uLight.value); b.uShade.value = Math.min(1.7, sx) * (sx > 0.1 ? 1 : 0)
     this.head?.place(host, Math.max(0, Math.min(1, 1.35 - s * 2)))
-    if (this.hero.visible || this.near.visible) this.behind.render(this.r, this.scene, this.cam)
+    if (this.hero.visible || this.near.visible || this.bits.visible) this.behind.render(this.r, this.scene, this.cam)
     this.r.render(this.scene, this.cam)
     if (!this.ready) { this.ready = true; this.canvas.dataset.ready = '1' }
     this.onFrame?.(this)

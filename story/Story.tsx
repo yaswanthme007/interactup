@@ -5,9 +5,12 @@ import type { Engine } from './engine'
 import { Words } from '@/components/Words'
 import { voice } from '@/lib/voice'
 import { glide } from '@/lib/scroll'
-import { chord, dull, note, pop, setSound, useSound } from '@/lib/sound'
+import { chord, dull, note, pop, setSound, smash, useSound } from '@/lib/sound'
 import { maxSentence, setSentence, useSentence } from '@/lib/sentence'
 import { keepCard } from '@/lib/card'
+import { canFilm, film } from '@/lib/film'
+import { useT } from '@/lib/lang'
+import { usePrefs } from '@/lib/prefs'
 import { programmes, groups, hubs } from '@/content/site'
 import topics from '@/content/topics.json'
 
@@ -38,7 +41,7 @@ export function Story() {
   const mine = useSentence(), sound = useSound()
   const [popped, setPopped] = useState<number[]>([]), [draft, setDraft] = useState(''), [ready, setReady] = useState(false)
   const [city, setCity] = useState<string | null>(null), onMap = useRef(false), sayBox = useRef<HTMLInputElement>(null)
-  const heard = useRef({ loud: 0, quiet: 0 })
+  const heard = useRef({ loud: 0, quiet: 0, shout: 0 }), taps = useRef<number[]>([]), [reel, setReel] = useState<number | null>(null), [filmable, setFilmable] = useState(false), t = useT(), { ui } = usePrefs()
 
   useEffect(() => {
     const el = root.current!, q = <T extends Element = HTMLElement>(s: string) => [...el.querySelectorAll<T & HTMLElement>(s)]
@@ -61,7 +64,7 @@ export function Story() {
       const [ax, ay] = [e.heroRect(3).x, e.heroRect(3).y], [bx, by] = e.at(3, 1), w = e.heroRect(3).w * 0.72
       place(sides[0], ax, ay); place(sides[1], bx, by); sides.forEach(s => (s.style.width = w + 'px'))
       ring.forEach((b, i) => { const [x, y, r] = e.at(4, i + 1); place(b, x, y); b.style.setProperty('--r', r + 'px') })
-      hub.forEach((b, i) => { const [x, y] = e.hub(hubs[i]); b.style.transform = `translate(${x}px,${y}px) translate(${hubs[i] === 'Mumbai' ? 'calc(-100% + 17px)' : '-17px'},-50%)` })
+      hub.forEach((b, i) => { const [x, y] = e.hub(hubs[i]); b.style.transform = `translate(${x}px,${y}px) translate(${hubs[i] === 'Mumbai' ? `max(calc(-100% + 17px), ${(8 - x).toFixed(0)}px)` : '-17px'},${hubs[i] === 'Mumbai' && e.layout.portrait ? '-125%' : '-50%'})` })
       const b1 = e.heroRect(1), tall = e.layout.portrait; fears.forEach((b, i) => { const d = doubts[i]; place(b, b1.x + d[tall ? 3 : 1] * e.width, b1.y + d[tall ? 4 : 2] * e.height) })
       const c = e.heroRect(7), card = el.querySelector<HTMLElement>('.answers')!; card.style.width = c.w * 0.8 + 'px'
     }
@@ -100,6 +103,7 @@ export function Story() {
     // Listen for a word, then answer once it goes quiet.
     const ear = window.setInterval(() => {
       const h = heard.current; if (!voice.on && !voice.held) return
+      h.shout = voice.level > 0.93 && !voice.held ? h.shout + 1 : Math.max(0, h.shout - 2); if (h.shout > 11) { h.shout = 0; if (eng.current?.shatter()) smash() }
       if (voice.level > 0.16) { h.loud++; h.quiet = 0 } else h.quiet++
       if (h.loud > 5 && h.quiet > 9) { h.loud = 0; setHello(n => (n + 1) % hellos.length); setMic(m => (m === 'on' ? 'heard' : m)) }
     }, 50)
@@ -108,6 +112,8 @@ export function Story() {
 
   useEffect(() => { if (eng.current) eng.current.hideDots = hello >= 0 }, [hello])
   useEffect(() => { if (here > 0) setHello(-1) }, [here])
+  useEffect(() => { let on = true; canFilm().then(ok => { if (on) setFilmable(ok) }); return () => { on = false } }, [])
+  useEffect(() => { const id = setTimeout(() => eng.current?.redraw(), 60), d = document.fonts?.ready.then(() => setTimeout(() => eng.current?.redraw(), 250)); void d; return () => clearTimeout(id) }, [ui])
   // Doubts leave one by one; a sentence sends away whatever is left.
   useEffect(() => { const e = eng.current; if (e) { e.courageTo = mine ? 1 : popped.length / doubts.length; e.spoken = !!mine } }, [popped, mine, here])
   useEffect(() => { setMotion(0); setSide(0) }, [mine])
@@ -122,6 +128,7 @@ export function Story() {
   const tap = (ev: React.MouseEvent) => {
     const e = eng.current; if (!e || (ev.target as Element).closest('a,button')) return
     const h = e.heroNow(); if (Math.hypot(ev.clientX - h.x, (ev.clientY - h.y) * 1.3) > h.w * 0.52) return
+    const n = performance.now(); taps.current = [...taps.current.filter(x => n - x < 2200), n]; if (taps.current.length >= 7) { taps.current = []; if (e.shatter()) { smash(); setHello(-1); return } }
     e.poke(); pop(hello + 1); setHello(n => (n + 1) % hellos.length)
   }
   const burst = (i: number) => { if (popped.includes(i)) return; pop(popped.length); eng.current?.poke(0.45); setPopped(p => [...p, i]) }
@@ -149,53 +156,53 @@ export function Story() {
 
       <div className="scenes">
         <section className="scene on-ink" aria-label={chapters[0]}><div className="pin" onClick={tap}>
-          <h1 className="hero-title" aria-label="Say it out loud."><span>Say it</span><br /><span>out</span> <br className="only-tall" /><span>loud.</span></h1>
+          <h1 className="hero-title" lang={ui} aria-label="Say it out loud."><span>{t('Say it')}</span><br /><span>{t('out')}</span> <br className="only-tall" /><span>{t('loud.')}</span></h1>
           <div className="hero-foot">
-            <p className="lead">A free community where 6,000+ students and young professionals across India practise speaking, compete, and build real projects together.</p>
+            <p className="lead">{t('A free community where 6,000+ students and young professionals across India practise speaking, compete, and build real projects together.')}</p>
             <div className="hero-act">
             <div className="row">
               {mic === 'no'
-                ? <button className="btn" onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)} onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(true) } }} onKeyUp={() => press(false)}>Hold to speak up</button>
-                : <button className="btn" onClick={speak} aria-pressed={mic === 'on' || mic === 'heard'}>{mic === 'asking' ? 'Allow the microphone' : mic === 'on' ? 'Listening. Say hello' : mic === 'heard' ? 'Stop listening' : 'Say hello'}</button>}
-              <Link className="btn line" href="/join">Find your place</Link>
+                ? <button className="btn" onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)} onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(true) } }} onKeyUp={() => press(false)}>{t('Hold to speak up')}</button>
+                : <button className="btn" onClick={speak} aria-pressed={mic === 'on' || mic === 'heard'}>{mic === 'asking' ? t('Allow the microphone') : mic === 'on' ? t('Listening. Say hello') : mic === 'heard' ? t('Stop listening') : t('Say hello')}</button>}
+              <Link className="btn line" href="/join">{t('Find your place')}</Link>
             </div>
-            <p className="hint" role="status">{mic === 'no' ? 'No microphone, no problem. Hold the button and watch the bubble.' : mic === 'on' ? 'Louder makes it grow.' : mic === 'heard' ? 'It heard you. Try again, louder.' : 'Uses your microphone to move the bubble. Nothing is recorded. You can also just tap it.'}</p>
-            <button className="plain skip-story" onClick={() => go(7)}>Skip the story</button>
+            <p className="hint" role="status">{mic === 'no' ? t('No microphone, no problem. Hold the button and watch the bubble.') : mic === 'on' ? t('Louder makes it grow.') : mic === 'heard' ? t('It heard you. Try again, louder.') : t('Uses your microphone to move the bubble. Nothing is recorded. You can also just tap it.')}</p>
+            <button className="plain skip-story" onClick={() => go(7)}>{t('Skip the story')}</button>
             </div>
           </div>
           <p className={`reply ${hello >= 0 ? hellos[hello][1] : ''}`} aria-live="polite">{hello >= 0 && <><span key={hello} lang={{ deva: 'hi', tamil: 'ta', bangla: 'bn' }[hellos[hello][1]]}>{hellos[hello][0]}</span></>}</p>
         </div></section>
 
         <section className="scene on-ink hush" aria-label={chapters[1]}><div className="pin"><div className="copy">
-          {mine ? <div key="said" className="step"><h2><Words text={'There it is.'} /></h2><p>That sentence is yours now. Keep scrolling. It’s coming with you.</p><button className="plain" onClick={change}>Change it</button></div>
+          {mine ? <div key="said" className="step"><h2><Words text={t('There it is.')} /></h2><p>{t('That sentence is yours now. Keep scrolling. It’s coming with you.')}</p><button className="plain" onClick={change}>{t('Change it')}</button></div>
             : ready ? <form key="say" className="step" onSubmit={e => { e.preventDefault(); say(draft) }}>
-              <h2><Words text={'So what were you\ngoing to say?'} /></h2>
-              <div className="say-row"><input ref={sayBox} value={draft} maxLength={maxSentence} onChange={e => { setDraft(e.target.value); eng.current?.poke(0.09) }} aria-label="The sentence you didn’t say" placeholder="The sentence you didn’t say" autoComplete="off" enterKeyHint="done" /><button className="btn">Say it</button></div>
-              <p className="hint">Can’t think of one? Borrow one of these. Either way it stays in this browser tab.</p><div className="starters">{starters.map(s => <button type="button" key={s} onClick={() => say(s)}>{s}</button>)}</div></form>
-            : <div key="hush" className="step"><h2><Words text={'You know the answer.\nYour hand stays down.'} /></h2><p>{popped.length === 0 ? 'Pop the doubts, one at a time.' : `${doubts.length - popped.length} to go. Watch the bubble.`}</p><button className="plain" onClick={() => setReady(true)}>I already know what I’d say</button></div>}
+              <h2><Words text={t('So what were you\ngoing to say?')} /></h2>
+              <div className="say-row"><input ref={sayBox} value={draft} maxLength={maxSentence} onChange={e => { setDraft(e.target.value); eng.current?.poke(0.09) }} aria-label="The sentence you didn’t say" placeholder={t('The sentence you didn’t say')} autoComplete="off" enterKeyHint="done" /><button className="btn">{ui === 'en' ? 'Say it' : t('Say it now')}</button></div>
+              <p className="hint">{t('Can’t think of one? Borrow one of these. Either way it stays in this browser tab.')}</p><div className="starters">{starters.map(s => <button type="button" key={s} onClick={() => say(t(s))}>{t(s)}</button>)}</div></form>
+            : <div key="hush" className="step"><h2><Words text={t('You know the answer.\nYour hand stays down.')} /></h2><p>{popped.length === 0 ? t('Pop the doubts, one at a time.') : `${doubts.length - popped.length} to go. Watch the bubble.`}</p><button className="plain" onClick={() => setReady(true)}>{t('I already know what I’d say')}</button></div>}
         </div>
-          {doubts.map(([d], i) => <button key={d} className="doubt" data-gone={popped.includes(i) || !!mine || undefined} disabled={popped.includes(i) || !!mine} onClick={() => burst(i)} style={{ '--k': i, translate: `0 ${(doubts[i][2] < 0 ? -1 : 1) * popped.length * 2.3}vh` } as React.CSSProperties}><span>{d}</span></button>)}
+          {doubts.map(([d], i) => <button key={d} className="doubt" data-gone={popped.includes(i) || !!mine || undefined} disabled={popped.includes(i) || !!mine} onClick={() => burst(i)} style={{ '--k': i, translate: `0 ${(doubts[i][2] < 0 ? -1 : 1) * popped.length * 2.3}vh` } as React.CSSProperties}><span>{t(d)}</span></button>)}
         </div></section>
 
         <section className="scene" aria-label={chapters[2]}><div className="pin">
           <div className="copy">
-            <h2><Words text="Thirty seconds is enough to start." /></h2>
-            <p>{mine ? 'Your sentence is the topic. No audience.' : 'One random topic. No audience.'} You talk, and you find out how long you paused, how steady you sounded, and what to try next.</p>
-            <div className="row"><Link className="btn ink" href="/speak">Take the 30-second mic</Link></div>
+            <h2><Words text={t('Thirty seconds is enough to start.')} /></h2>
+            <p>{mine ? t('Your sentence is the topic. No audience.') : t('One random topic. No audience.')} {t('You talk, and you find out how long you paused, how steady you sounded, and what to try next.')}</p>
+            <div className="row"><Link className="btn ink" href="/speak">{t('Take the 30-second mic')}</Link></div>
           </div>
           <p className="in-hero" hidden={!!mine}>{topics[7]}</p>
         </div></section>
 
         <section className="scene" aria-label={chapters[3]}><div className="pin">
           <div className="copy top">
-            <h2><Words text="Then someone disagrees. Good." /></h2>
+            <h2><Words text={t('Then someone disagrees. Good.')} /></h2>
             <p className="motion-line">{topic}</p>
             <div className="row">
-              <button className="btn ink" onClick={() => { note(side ? 3 : 6); setSide(s => 1 - s) }}>Now argue the other side</button>
-              <button className="btn line-ink" onClick={() => setMotion(m => (m + 1) % rounds.length)}>New topic</button>
-              <Link className="link" href="/events">See open competitions</Link>
+              <button className="btn ink" onClick={() => { note(side ? 3 : 6); setSide(s => 1 - s) }}>{t('Now argue the other side')}</button>
+              <button className="btn line-ink" onClick={() => setMotion(m => (m + 1) % rounds.length)}>{t('New topic')}</button>
+              <Link className="link" href="/events">{t('See open competitions')}</Link>
             </div>
-            <p className="hint" role="status">{side ? 'You just switched sides. That is a Turncoat round.' : 'You are the pink one.'}</p>
+            <p className="hint" role="status">{side ? t('You just switched sides. That is a Turncoat round.') : t('You are the pink one.')}</p>
           </div>
           <p className="side">{yes}</p><p className="side">{no}</p>
         </div></section>
@@ -204,40 +211,41 @@ export function Story() {
           <div className="middle" aria-live="polite">
             {chosen
               ? <><h2>{chosen.name}</h2><p>{chosen.desc}</p><Link className="link" href={`/programs#${chosen.id}`}>Open {chosen.short}</Link></>
-              : <><h2>Pull up a chair.</h2><p>Thirteen programmes, all under one roof. Each bubble has its own note.</p><Link className="btn ink" href="/programs">Browse programmes</Link>{!sound && <button className="plain turn-on" onClick={() => setSound(true)}>Turn on sound and play them</button>}</>}
+              : <><h2>{t('Pull up a chair.')}</h2><p>{t('Thirteen programmes, all under one roof. Each bubble has its own note.')}</p><Link className="btn ink" href="/programs">{t('Browse programmes')}</Link>{!sound && <button className="plain turn-on" onClick={() => setSound(true)}>{t('Turn on sound and play them')}</button>}</>}
           </div>
           {ringOrder.map((p, i) => <button key={p.id} className="ring-btn" onPointerEnter={e => e.pointerType === 'mouse' && choose(i)} onFocus={() => choose(i)} onClick={() => { note(i); setPick(i) }} aria-pressed={pick === i}><span>{p.short}</span></button>)}
         </div></section>
 
         <section className="scene" aria-label={chapters[5]}><div className="pin" onClick={audit}>
           <div className="copy">
-            <h2><Words text="Now do it for a real company." /></h2>
-            <p>Mystery audits, stock audits, youth research. Student teams run them in stores and warehouses across Indian cities.</p>
-            <p className="dare" role="status">{found === 0 ? (miss ? 'Not that one. Look at the tails.' : 'Try one: a bubble on these shelves is facing the wrong way. Tap it.') : miss ? `Not that one. ${found} found so far.` : `Found ${found}. That is what an auditor does all day. There is another.`}</p>
-            <div className="row"><Link className="btn ink" href="/partners">Work with our teams</Link></div>
+            <h2><Words text={t('Now do it for a real company.')} /></h2>
+            <p>{t('Mystery audits, stock audits, youth research. Student teams run them in stores and warehouses across Indian cities.')}</p>
+            <p className="dare" role="status">{found === 0 ? (miss ? t('Not that one. Look at the tails.') : t('Try one: a bubble on these shelves is facing the wrong way. Tap it.')) : miss ? `Not that one. ${found} found so far.` : `Found ${found}. That is what an auditor does all day. There is another.`}</p>
+            <div className="row"><Link className="btn ink" href="/partners">{t('Work with our teams')}</Link></div>
           </div>
         </div></section>
 
         <section className="scene on-ink" aria-label={chapters[6]}><div className="pin" onClick={wave}>
           <div className="copy">
             <p className="count" aria-hidden="true">1</p>
-            <h2><span className="sr">6,000+ </span><Words text={city ? 'voices. The newest one is yours.' : 'voices, and it started with one.'} /></h2>
-            <p role="status">{city ? `${city} heard you. So did everywhere else.` : mine ? '45+ campuses. Tap the city nearest you and put your sentence on the map.' : '45+ campuses. Tap a city, or anywhere on the map, and watch it carry.'}</p>
-            <div className="row"><Link className="btn ink" href="/colleges">Bring it to your campus</Link></div>
+            <h2><span className="sr">6,000+ </span><Words text={city ? t('voices. The newest one is yours.') : t('voices, and it started with one.')} /></h2>
+            <p role="status">{city ? `${city} heard you. So did everywhere else.` : mine ? t('45+ campuses. Tap the city nearest you and put your sentence on the map.') : t('45+ campuses. Tap a city, or anywhere on the map, and watch it carry.')}</p>
+            <div className="row"><Link className="btn ink" href="/colleges">{t('Bring it to your campus')}</Link></div>
           </div>
           {hubs.map(h => <button key={h} className={`hub ${h === 'Mumbai' ? 'left' : ''} ${city === h ? 'mine' : ''}`} onClick={() => land(h)}><i />{h}{city === h && <q className={h === 'Kolkata' ? 'to-left' : ''}>{mine}</q>}</button>)}
         </div></section>
 
         <section className="scene last" aria-label={chapters[7]}><div className="pin">
           <div className="answers">
-            {mine ? <><h2>You said it.</h2><p className="mine">“{mine}”</p><p>Where do you want to say it next?</p></> : <h2>What brings you here?</h2>}
+            {mine ? <><h2>{t('You said it.')}</h2><p className="mine">“{mine}”</p><p>{t('Where do you want to say it next?')}</p></> : <h2>{t('What brings you here?')}</h2>}
             <ul>
-              <li><Link href="/join">I want to speak better</Link></li>
-              <li><Link href="/colleges">I’m at a college</Link></li>
-              <li><Link href="/partners">I represent a company</Link></li>
-              <li><Link href="/programs?group=exec">I’m building something</Link></li>
+              <li><Link href="/join">{t('I want to speak better')}</Link></li>
+              <li><Link href="/colleges">{t('I’m at a college')}</Link></li>
+              <li><Link href="/partners">{t('I represent a company')}</Link></li>
+              <li><Link href="/programs?group=exec">{t('I’m building something')}</Link></li>
             </ul>
-            {mine && <button className="plain" onClick={() => { chord(); keepCard(mine, city) }}>Keep your sentence as a card</button>}
+            {mine && <button className="plain" onClick={() => { chord(); keepCard(mine, city) }}>{t('Keep your sentence as a card')}</button>}
+            {mine && filmable && <button className="plain film" disabled={reel !== null} onClick={async () => { setReel(0); try { await film(mine, city, setReel) } catch { setFilmable(false) } setReel(null) }}>{reel === null ? t('Film its journey') : `Filming, ${Math.round(reel * 100)}%`}</button>}
           </div>
         </div></section>
       </div>
