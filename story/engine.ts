@@ -50,7 +50,7 @@ const LACQUER = /* glsl */ `
     c += vec3(1.)*.62*smoothstep(.62,.8,r.y)*smoothstep(-.2,.3,r.z+.4);           // overhead softbox
     c += vec3(.62,.8,1.)*.5*smoothstep(.16,.04,abs(r.x-.78))*step(-.2,r.z);        // cool strip, right
     c += vec3(1.,.45,.62)*(.35*smoothstep(.2,.05,abs(r.x+.8)) + .4*fr);            // pink rim, left
-    c = mix(c, vC*(1.05+.35*d)+vHot*vec3(1.,.72,.6), uGlow);
+    c = mix(c, vC*(1.05+.35*d)+vHot*vec3(.5,.34,.08), uGlow);
     gl_FragColor = vec4(c,1.);
     #include <colorspace_fragment>
   }`
@@ -77,7 +77,7 @@ function buildTextures(N: number, L: Layout) {
   const { W, H, portrait, heroes, grid } = L, pts = india.points, hubs = Object.values(india.hubs as unknown as Record<string, number[]>)
   const tall = portrait ? Math.min(H * 0.62, (W * 0.98) / india.aspect) : Math.min(H * 0.81, (W * 0.5) / india.aspect)
   const dot = india.spacing * tall * 0.33 * Math.sqrt(6000 / N), cell = portrait ? W / (grid.cols + 0.4) : Math.min(1.3, (W * 0.5) / grid.cols), cells = grid.cols * grid.rows
-  const red = col('#e8361c'), pink = col('#ff6fa3'), hot = col('#ffd9c2'), deep = col('#a3123f'), pale = col('#ffd0dc'), blue = col('#8fbdf2'), tmp = new THREE.Color()
+  const red = col('#e8361c'), pink = col('#ff6fa3'), amber = col('#9a5208'), marigold = col('#e8920f'), gold = col('#ffc93c'), pale = col('#ffd0dc'), blue = col('#8fbdf2'), tmp = new THREE.Color()
   const groupC = [col('#ff5b3a'), col('#ff7fb0'), col('#8dbdf5'), col('#ffc2b0')]
   for (let i = 0; i < N; i++) {
     for (const f of [0, 1, 2]) put(f, i, heroes[f].x, heroes[f].y, -0.4, 0, blue)
@@ -89,7 +89,7 @@ function buildTextures(N: number, L: Layout) {
     put(5, i, (cx - (grid.cols - 1) / 2) * cell + (portrait ? 0 : W * 0.195), ((grid.rows - 1) / 2 - cy) * cell * 1.02 - (portrait ? 2.05 : 0.1), 0, i <= cells ? cell * 0.36 : 0, tmp.copy(red).lerp(pink, cy / (grid.rows - 1)).clone())
     const x = pts[i * 2] / 10000, y = pts[i * 2 + 1] / 10000; let near = 9; for (const h of hubs) near = Math.min(near, Math.hypot(h[0] - x, h[1] - y))
     const heat = Math.exp(-near * near * 60) * 0.95 + rand(i + 50) * 0.16
-    tmp.copy(deep).lerp(red, Math.min(1, heat * 1.6 + 0.15)).lerp(hot, Math.max(0, heat * 1.5 - 0.45))
+    tmp.copy(amber).lerp(marigold, Math.min(1, heat * 1.6 + 0.15)).lerp(gold, Math.max(0, heat * 1.5 - 0.45))
     put(6, i, x * tall + (portrait ? 0 : W * 0.2), y * tall - (portrait ? 1.75 : 0.45), 0, dot * (0.72 + heat * 0.75), tmp.clone())
     put(7, i, 0, 0, -0.6, 0, pale)
   }
@@ -101,13 +101,17 @@ export class Engine {
   layout!: Layout; phase = 0; target = 0; ready = false; width = 1; height = 1; hideDots = false
   /** 0: you argue for. 1: you have switched sides. */
   swapTo = 0
+  /** 0: every doubt is still there. 1: none are left, and the bubble has room to speak. */
+  courageTo = 0
+  /** True once the visitor has put their own sentence in the glass. */
+  spoken = false
   onFrame?: (e: Engine) => void
   private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(35, 1, 0.1, 60); private behind = new Behind()
   private back = backdrop(); private head: Headline | null = null
   private shelf: THREE.InstancedMesh; private crowd: THREE.InstancedMesh; private near: THREE.InstancedMesh; private hero: THREE.Mesh; private dots: THREE.Mesh[] = []
   private hg = glass(); private ng = glass('#ffffff', 1.2)
   private u: Record<string, { value: any }>; private N: number; private data!: ReturnType<typeof buildTextures>
-  private raf = 0; private last = 0; private time = 0; private slow = 0; private dpr: number; private swap = 0
+  private raf = 0; private last = 0; private time = 0; private slow = 0; private dpr: number; private swap = 0; private courage = 0; private jolt = 0; private born = 0; private warm = new THREE.Color('#b3194a')
   private pointer = new THREE.Vector2(99, 99); private pointerTo = new THREE.Vector2(99, 99); private follow = new THREE.Vector2()
   private hi = 0; private hiAmt = new Float32Array(RING + 1); private oddSpin = 1; private level = 0; private dummy = new THREE.Object3D(); private tc = new THREE.Color()
 
@@ -154,6 +158,10 @@ export class Engine {
   point(px: number, py: number) { this.pointerTo.set(...this.toWorld(px, py)) }
   unpoint() { this.pointerTo.set(99, 99) }
   ripple(px: number, py: number) { this.u.uRipple.value.set(...this.toWorld(px, py)); this.u.uRT.value = 0 }
+  /** A tap on the glass. */
+  poke(k = 0.7) { this.jolt = Math.min(1, this.jolt + k) }
+  /** Where the first bubble is at this moment, in CSS pixels. */
+  heroNow() { const h = this.hero, [x, y] = this.toScreen(h.position.x, h.position.y); return { x, y, w: (h.scale.x * 2.44 * this.height) / this.layout.H, tilt: h.rotation.y } }
   highlight(i: number) { this.hi = i }
   odd(i: number) { this.u.uOdd.value = i; this.oddSpin = 0 }
   get oddIndex() { return this.u.uOdd.value as number }
@@ -165,7 +173,7 @@ export class Engine {
     // Drop resolution if this device cannot keep up.
     if (this.ready && raw > 0.026 && raw < 1) { if ((this.slow += raw > 0.06 ? 4 : 1) >= 45 && this.dpr > 0.8) { this.dpr = this.dpr > 1 ? 1 : 0.75; this.slow = 0; this.r.setPixelRatio(this.dpr); this.r.setSize(this.width, this.height, false); this.behind.size(this.width * this.dpr * 0.6, this.height * this.dpr * 0.6) } } else if (this.slow > 0) this.slow -= 0.5
     const still = this.opts.reduced || document.documentElement.dataset.motion === 'off'; if (!still) this.time += dt
-    this.phase = still ? Math.round(this.target) : this.phase + (this.target - this.phase) * ease(7)
+    this.phase = still ? Math.round(this.target) : this.phase + (this.target - this.phase) * ease(10)
     if (!Number.isFinite(this.phase)) this.phase = this.target = 0
     const s = Math.max(0, Math.min(SCENES - 1, this.phase)), a = Math.min(SCENES - 2, Math.floor(s)), m = s - a, u = this.u, L = this.layout, b = this.back.u, t = this.time
     u.uA.value = a; u.uB.value = a + 1; u.uMix.value = m; u.uTime.value = this.hg.u.uTime.value = this.ng.u.uTime.value = b.uTime.value = t; u.uMotion.value = still ? 0 : 1
@@ -176,8 +184,11 @@ export class Engine {
     const glow = smooth((s - 5.2) / 0.6) * (1 - smooth((s - 6.35) / 0.5)); u.uGlow.value = glow; b.uGlow.value = glow; b.uVoice.value = this.level; u.uCount.value = s < 6 ? 0.02 + 1.1 * Math.pow(smooth((s - 5.05) / 0.9), 1.4) : 1.1
     u.uNear.value = s <= 4 ? 0 : s >= 5 ? 1 : smooth((m - 0.25) / 0.5)
 
-    // The first bubble
-    const A = L.heroes[a], B = L.heroes[a + 1], e = smooth(m), mix = (x: number, y: number) => x + (y - x) * e, grow = 1 + this.level * 0.3, sx = mix(A.sx, B.sx) * grow, sy = mix(A.sy, B.sy) * grow
+    // The first bubble. It is blown once when the page opens, and wobbles when tapped or hurried.
+    this.jolt *= Math.exp(-dt * 3.2); this.courage += (this.courageTo - this.courage) * ease(4); this.born = Math.min(1, still || s > 0.5 ? 1 : this.born + dt / 1.7)
+    const birth = this.born >= 1 ? 1 : 1 - Math.exp(-6.5 * this.born) * Math.cos(9 * this.born), rush = still ? 0 : Math.min(0.32, Math.abs(this.target - this.phase) * 0.5)
+    const brave = (h: Hero, i: number) => (i === 1 ? { ...h, sx: h.sx * (1 + 1.35 * this.courage), sy: h.sy * (1 + 1.35 * this.courage) } : h)
+    const A = brave(L.heroes[a], a), B = brave(L.heroes[a + 1], a + 1), e = smooth(m), mix = (x: number, y: number) => x + (y - x) * e, grow = Math.max(0.001, birth) * (1 + this.level * 0.3 + this.jolt * 0.1), sx = mix(A.sx, B.sx) * grow, sy = mix(A.sy, B.sy) * grow
     const has = !still && this.pointer.x < 90, roam = has ? Math.max(0, 1 - s * 1.6) : 0
     this.follow.x += ((has ? this.pointer.x - A.x : 0) * 0.42 * roam - this.follow.x) * ease(3.2); this.follow.y += ((has ? this.pointer.y - A.y : 0) * 0.42 * roam - this.follow.y) * ease(3.2)
     this.swap += (this.swapTo - this.swap) * ease(5)
@@ -186,8 +197,8 @@ export class Engine {
     const calm = s > 6.4 ? 0.15 : 1, tx = has ? this.pointer.x - this.hero.position.x : 0, ty = has ? this.pointer.y - this.hero.position.y : 0, clamp = (n: number, k: number) => Math.max(-k, Math.min(k, n)), sway = still ? 0 : 1
     this.hero.rotation.y += ((clamp(tx * 0.06, 0.45) + Math.sin(t * 0.6) * 0.16 * sway) * calm + sw * Math.PI - this.hero.rotation.y) * ease(8)
     this.hero.rotation.x += ((clamp(-ty * 0.06, 0.32) + Math.sin(t * 0.47) * 0.08 * sway) * calm - this.hero.rotation.x) * ease(5)
-    this.hero.visible = sx > 0.03; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : 0; this.hg.u.uVoice.value = this.level
-    const dots = mix(A.dots, B.dots) * (this.hideDots ? 0 : 1)
+    this.hero.visible = sx > 0.03; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : 0; this.hg.u.uVoice.value = Math.min(1, this.level + this.jolt * 0.75 + rush)
+    const dots = mix(A.dots, B.dots) * (this.hideDots ? 0 : 1) * (this.spoken ? 1 - smooth((s - 0.4) / 0.3) : 1)
     this.dots.forEach((d, i) => { d.position.set((i - 1) * 0.47, still || s > 0.6 ? 0 : Math.max(0, Math.sin(t * 4.2 - i * 0.75)) * 0.17, 0).multiply(this.hero.scale).applyEuler(this.hero.rotation).add(this.hero.position); d.scale.setScalar(Math.max(0.0001, sx * Math.min(1, dots * 1.6))); d.visible = dots > 0.02 })
 
     // The thirteen that are also glass
@@ -206,7 +217,7 @@ export class Engine {
     }
     this.shelf.visible = s > 4.02; this.crowd.visible = s > 5.02
 
-    this.back.set(LOOKS[a], LOOKS[a + 1], m, CLOSING[a]); b.uLight.value.set(this.hero.position.x, this.hero.position.y); b.uCast.value.copy(b.uLight.value); b.uShade.value = Math.min(1.7, sx) * (sx > 0.1 ? 1 : 0)
+    this.back.set(LOOKS[a], LOOKS[a + 1], m, CLOSING[a]); if (a === 1) b.uA1.value.lerp(this.warm, this.courage * 0.75); if (a === 0) b.uB1.value.lerp(this.warm, this.courage * 0.75); b.uLight.value.set(this.hero.position.x, this.hero.position.y); b.uCast.value.copy(b.uLight.value); b.uShade.value = Math.min(1.7, sx) * (sx > 0.1 ? 1 : 0)
     this.head?.place(host, Math.max(0, Math.min(1, 1.35 - s * 2)))
     if (this.hero.visible || this.near.visible) this.behind.render(this.r, this.scene, this.cam)
     this.r.render(this.scene, this.cam)

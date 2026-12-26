@@ -2,6 +2,8 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { smoothScroll, settle } from '@/lib/scroll'
+import { setSound, useSound } from '@/lib/sound'
 
 const nav = [['/programs', 'Programs'], ['/events', 'Events'], ['/speak', 'Speak'], ['/colleges', 'Colleges'], ['/partners', 'Partners']] as const
 export const pageColor: Record<string, string> = { '/': '#cb220f', '/programs': '#a9cbf0', '/events': '#cb220f', '/speak': '#1f0410', '/colleges': '#ff9dbf', '/partners': '#a9cbf0', '/about': '#ff9dbf', '/join': '#ff9dbf', '/immersion': '#cb220f', '/streak': '#1f0410' }
@@ -59,7 +61,7 @@ function Transition() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname(), [float, setFloat] = useState(false), [open, setOpen] = useState(false), [motion, setMotion] = useState(true)
+  const path = usePathname(), [float, setFloat] = useState(false), [open, setOpen] = useState(false), [motion, setMotion] = useState(true), sound = useSound()
   const dlg = useRef<HTMLDialogElement>(null), list = useRef<HTMLUListElement>(null), blob = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -67,16 +69,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
     // Button tails follow the pointer.
     const p = (e: PointerEvent) => { const b = (e.target as Element).closest?.('.btn') as HTMLElement | null; if (!b) return; const r = b.getBoundingClientRect(); b.style.setProperty('--tail', Math.max(16, Math.min(r.width - 30, e.clientX - r.left - 7)) + 'px') }
     addEventListener('pointermove', p, { passive: true })
-    const off = localStorage.getItem('motion') === 'off'; setMotion(!off); document.documentElement.dataset.motion = off ? 'off' : 'on'
-    return () => { removeEventListener('scroll', f); removeEventListener('pointermove', p) }
+    const off = localStorage.getItem('motion') === 'off'; setMotion(!off); document.documentElement.dataset.motion = off ? 'off' : 'on'; smoothScroll(!off)
+    return () => { smoothScroll(false); removeEventListener('scroll', f); removeEventListener('pointermove', p) }
   }, [])
-  useEffect(() => { setOpen(false) }, [path])
+  useEffect(() => { setOpen(false); settle() }, [path])
   useEffect(() => { const d = dlg.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close() }, [open])
   useLayoutEffect(() => {
     const f = () => { const a = list.current?.querySelector<HTMLElement>('[aria-current]'), b = blob.current!; if (!a) { b.style.opacity = '0'; return } b.style.opacity = '1'; b.style.transform = `translateX(${a.offsetLeft + a.offsetWidth / 2 - 7}px)` }
     f(); document.fonts?.ready.then(f); addEventListener('resize', f); return () => removeEventListener('resize', f)
   }, [path, float])
-  const toggle = () => { const n = !motion; setMotion(n); document.documentElement.dataset.motion = n ? 'on' : 'off'; localStorage.setItem('motion', n ? 'on' : 'off') }
+  const toggle = () => { const n = !motion; setMotion(n); document.documentElement.dataset.motion = n ? 'on' : 'off'; localStorage.setItem('motion', n ? 'on' : 'off'); smoothScroll(n) }
 
   const dark = ['/', '/speak', '/streak', '/events', '/immersion'].includes(path) || !(path in pageColor)
   return <>
@@ -84,6 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <header className={`bar ${float ? 'float' : ''} ${dark ? 'dark' : ''}`}>
       <Link href="/" className="brand"><BubbleMark />InteractUp</Link>
       <nav aria-label="Main"><ul ref={list}>{nav.map(([h, t]) => <li key={h}><Link href={h} aria-current={path === h ? 'page' : undefined}>{t}</Link></li>)}</ul><span ref={blob} className="here" aria-hidden="true"><BubbleMark /></span></nav>
+      <button className="sound" onClick={() => setSound(!sound)} aria-pressed={sound} aria-label="Sound" title={sound ? 'Turn sound off' : 'Turn sound on'}><i /><i /><i /><i /></button>
       <Link href="/join" className="btn small">Join</Link>
       <button className="burger" onClick={() => setOpen(true)} aria-haspopup="dialog">Menu</button>
     </header>

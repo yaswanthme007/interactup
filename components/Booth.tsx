@@ -1,8 +1,9 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { voice } from '@/lib/voice'
-import topics from '@/content/topics.json'
+import list from '@/content/topics.json'
+import { useSentence } from '@/lib/sentence'
 
 const LEN = 30, FILL = /\b(um+|uh+|erm+|hmm+|like|basically|actually|literally|you know|i mean|sort of|kind of)\b/gi
 type Result = { talk: number; pause: number; steady: number | null; words: number | null; wpm: number | null; fillers: number | null; text: string; wave: number[] }
@@ -18,9 +19,10 @@ function advice(r: Result): { say: string; href: string; go: string } {
 }
 
 export function Booth() {
+  const mine = useSentence(), topics = useMemo(() => (mine ? [mine, ...list] : list), [mine])
   const [step, setStep] = useState<Step>('ready'), [t, setT] = useState(0), [topic, setTopic] = useState(0), [write, setWrite] = useState(false), [can, setCan] = useState(false), [live, setLive] = useState(''), [res, setRes] = useState<Result | null>(null)
   const bub = useRef<SVGSVGElement>(null), wave = useRef<HTMLCanvasElement>(null), run = useRef<{ id: number; t0: number; rec: any; samples: number[]; text: string; stopped: boolean }>({ id: 0, t0: 0, rec: null, samples: [], text: '', stopped: true })
-  useEffect(() => { setCan('SpeechRecognition' in window || 'webkitSpeechRecognition' in window); setTopic(Math.floor(Math.random() * topics.length)); const r = run.current; return () => { r.stopped = true; clearInterval(r.id); r.rec?.abort?.(); voice.stop() } }, [])
+  useEffect(() => { setCan('SpeechRecognition' in window || 'webkitSpeechRecognition' in window); setTopic(sessionStorage.getItem('sentence') ? 0 : Math.floor(Math.random() * list.length)); const r = run.current; return () => { r.stopped = true; clearInterval(r.id); r.rec?.abort?.(); voice.stop() } }, [])
   useEffect(() => { let id = 0, l = 0; const f = () => { l += (voice.level - l) * 0.25; bub.current?.style.setProperty('--l', l.toFixed(3)); id = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(id) }, [])
   useEffect(() => { if (res && wave.current) drawWave(wave.current, res.wave) }, [res])
 
@@ -56,7 +58,7 @@ export function Booth() {
     if (!res) return; await document.fonts.ready; const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d')!, fam = getComputedStyle(document.body).fontFamily
     g.fillStyle = '#cb220f'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#ffe3e4'; g.save(); g.translate(60, 60); g.scale(20, 19); g.fill(new Path2D('M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z')); g.restore()
     g.fillStyle = '#2a0616'; g.textAlign = 'center'; g.font = `800 150px ${fam}`; g.fillText(`${Math.round(res.talk)} seconds`, 540, 350); g.font = `500 44px ${fam}`
-    const ws = topics[topic].split(' '); let line = '', y = 430; for (const w of ws) { if (g.measureText(line + w).width > 700) { g.fillText(line.trim(), 540, y); y += 50; line = '' } line += w + ' ' } g.fillText(line.trim(), 540, y)
+    const ws = topics[topic % topics.length].split(' '); let line = '', y = 430; for (const w of ws) { if (g.measureText(line + w).width > 700) { g.fillText(line.trim(), 540, y); y += 50; line = '' } line += w + ' ' } g.fillText(line.trim(), 540, y)
     const m = Math.max(...res.wave, 0.02); g.fillStyle = '#cb220f'; res.wave.forEach((v, i) => { const h = 8 + (v / m) * 120; g.fillRect(110 + i * 9, 880 - h / 2, 6, h) })
     g.fillStyle = '#fff'; g.font = `600 40px ${fam}`; g.fillText('I said it out loud. Your turn. InteractUp', 540, 1010)
     c.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-30-seconds.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) })
@@ -66,12 +68,12 @@ export function Booth() {
     <div className="booth-bubble">
       <svg ref={bub} viewBox="0 0 48 40" aria-hidden="true"><path d="M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z" /></svg>
       <div className="booth-in">
-        {step === 'count' ? <p className="tick" key={t}>{t}</p> : step === 'done' && res ? <><p className="tick">{Math.round(res.talk)}<small> of 30 seconds spoken</small></p></> : <><p className="topic">{topics[topic]}</p>{step === 'live' && <p className="clock" role="timer">{t}</p>}</>}
+        {step === 'count' ? <p className="tick" key={t}>{t}</p> : step === 'done' && res ? <><p className="tick">{Math.round(res.talk)}<small> of 30 seconds spoken</small></p></> : <><p className="topic">{topics[topic % topics.length]}</p>{step === 'live' && <p className="clock" role="timer">{t}</p>}</>}
       </div>
     </div>
     <div className="booth-side">
       {(step === 'ready' || step === 'asking') && <>
-        <h1>Talk for thirty seconds.</h1><p className="lead">You get a topic, a count of three, and then the floor is yours. Nobody else can hear you.</p>
+        <h1>Talk for thirty seconds.</h1><p className="lead">{mine && topic % topics.length === 0 ? 'You already have the first line. ' : ''}You get a topic, a count of three, and then the floor is yours. Nobody else can hear you.</p>
         <div className="row"><button className="btn" onClick={begin} disabled={step === 'asking'}>{step === 'asking' ? 'Allow the microphone' : 'Start my 30 seconds'}</button><button className="btn line" onClick={() => setTopic(n => (n + 1) % topics.length)}>Different topic</button></div>
         {can && <label className="switch"><input type="checkbox" checked={write} onChange={e => setWrite(e.target.checked)} /><span>Also count my words and fillers<small>Your browser may send the audio to its own speech service to write it down.</small></span></label>}
         <p className="hint">Timing and volume are measured on this device. Nothing is recorded.</p></>}

@@ -30,7 +30,7 @@ Set `SHEET_WEBHOOK_URL` (see `.env.example`) to a Google Apps Script web app and
 
 ## How it is built
 
-- Next.js, React, TypeScript, three.js. Native scrolling, no animation library.
+- Next.js, React, TypeScript, three.js, and Lenis for smooth wheel scrolling (touch and keyboard stay native). No animation library.
 - `story/glass.ts` is the glass, light and background. `story/engine.ts` runs the home story, `story/still.ts` the page headers.
 - Colours are set in `app/globals.css` and `story/glass.ts`.
 - Motion follows the visitor's reduced-motion setting and can be paused in the footer.

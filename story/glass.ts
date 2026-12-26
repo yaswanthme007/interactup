@@ -126,7 +126,7 @@ const BACK = /* glsl */ `
     // Light gathers under the glass, with a soft shade around it.
     vec2 s = (p-uCast-vec2(.35,-.75)); float o = dot(s*vec2(.8,1.15),s*vec2(.8,1.15));
     c *= mix(vec3(1.), vec3(.86,.7,.72), min(1.,uShade)*exp(-o/(uShade*uShade*2.6+.001))*step(.01,uShade));
-    if(uGlow>.001) for(int i=0;i<8;i++){ vec2 g = p-uHubs[i]; float dd = dot(g,g); c += uGlow*(vec3(.30,.03,.04)*exp(-dd/1.0)+vec3(.20,.06,.07)*exp(-dd/.12)); }
+    if(uGlow>.001) for(int i=0;i<8;i++){ vec2 g = p-uHubs[i]; float dd = dot(g,g); c += uGlow*(vec3(.16,.065,.008)*exp(-dd/1.0)+vec3(.12,.06,.01)*exp(-dd/.12)); }
     gl_FragColor = vec4(c,1.);
     #include <colorspace_fragment>
     gl_FragColor.rgb += (h(gl_FragCoord.xy+fract(uTime))-.5)*uGrain;
