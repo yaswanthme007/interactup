@@ -53,6 +53,8 @@ export function Hall() {
   useEffect(() => { if (res && wave.current) drawWave(wave.current, res.r.wave, '#ffc93c') }, [res])
   useEffect(() => { if (tape) return () => URL.revokeObjectURL(tape) }, [tape])
   useEffect(() => { if (step === 'done') { scrollTo({ top: 0 }); head.current?.focus({ preventScroll: true }) } }, [step])
+  // On a phone the button sits far down the page, so bring the stage back into view.
+  useEffect(() => { if (step === 'count' || step === 'live' || step === 'reply' || step === 'breath') scrollTo({ top: 0 }) }, [step])
 
   const plan = (): Prompt[] => {
     if (mode === 'debate') { const other = side === 'for' ? bout.against : bout.for; return [{ say: bout.motion, over: side === 'for' ? 'You are for it. Open your case.' : 'You are against it. Open your case.', len: 30 }, ...other.map((o, i) => ({ say: o, reply: o, over: i ? 'Last word. Answer them.' : 'Answer that.', len: 20 }))] }

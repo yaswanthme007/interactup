@@ -346,3 +346,5 @@ html[data-contrast=high] { --soft: #2a0616; --rule: #2a0616; --red: #8a1c34; --p
 }
 @media (max-width: 620px) { .cal { grid-template-columns: repeat(10, 1fr); gap: 6px; } .cal li { font-size: .86rem; } .log li { grid-template-columns: 1fr auto; } .log b { grid-column: 1 / -1; grid-row: 1; } .podium { grid-template-columns: 1fr 1fr; min-height: 0; } .tags3d p { max-width: 150px; font-size: .8rem; padding: 6px 10px; } .mala { height: 56%; } .bar .brand { font-size: 1.08rem; } .brand svg { flex: none; } .bar { gap: 4px; } .bar .btn.small { padding: 8px 14px; margin: 0 4px; } .burger { padding: 0 8px; } }
 @media (max-width: 379px) { .bar .sound { display: none; } }
+@media (max-width: 480px) { html[data-text=big] .bar .sound { display: none; } html[data-text=big] .bar .find { margin-right: 0; } }
+.plain:has(+ .film), .plain.film { margin-inline: 11px; }
