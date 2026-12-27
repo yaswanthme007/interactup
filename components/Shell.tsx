@@ -9,7 +9,7 @@ import { useT } from '@/lib/lang'
 import { Finder } from './Finder'
 
 const nav = [['/programs', 'Programs'], ['/events', 'Events'], ['/speak', 'Speak'], ['/hall', 'The hall'], ['/colleges', 'Colleges'], ['/partners', 'Partners']] as const
-export const pageColor: Record<string, string> = { '/': '#cb220f', '/programs': '#a9cbf0', '/events': '#cb220f', '/speak': '#1f0410', '/colleges': '#ff9dbf', '/partners': '#a9cbf0', '/about': '#ff9dbf', '/join': '#ff9dbf', '/immersion': '#cb220f', '/streak': '#1f0410', '/hall': '#1f0410', '/together': '#1f0410', '/progress': '#ffd0dc', '/record': '#ff9dbf', '/editor': '#cb220f' }
+export const pageColor: Record<string, string> = { '/': '#bfd8f4', '/programs': '#a9cbf0', '/events': '#74233a', '/speak': '#1f0410', '/colleges': '#ff9dbf', '/partners': '#a9cbf0', '/about': '#ff9dbf', '/join': '#ff9dbf', '/immersion': '#74233a', '/streak': '#1f0410', '/hall': '#1f0410', '/together': '#1f0410', '/progress': '#ffd0dc', '/record': '#ff9dbf', '/editor': '#74233a' }
 
 export function BubbleMark({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 48 40" aria-hidden="true"><path fill="currentColor" d="M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z" /></svg>
@@ -84,7 +84,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [path, float])
   const toggle = () => { const n = !motion; setMotion(n); document.documentElement.dataset.motion = n ? 'on' : 'off'; localStorage.setItem('motion', n ? 'on' : 'off'); smoothScroll(n) }
 
-  const dark = ['/', '/speak', '/streak', '/events', '/immersion', '/hall', '/together', '/editor'].includes(path) || !(path in pageColor)
+  const dark = ['/speak', '/streak', '/events', '/immersion', '/hall', '/together', '/editor'].includes(path) || !(path in pageColor)
   return <>
     <a className="skip" href="#main">Skip to content</a>
     <header className={`bar ${float ? 'float' : ''} ${dark ? 'dark' : ''}`}>

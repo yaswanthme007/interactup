@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import type { Blob, Tone } from '@/story/still'
 
-const P = '#ff8fb6', B = '#9cc6f7', W = '#ffe4ea', R = '#ff6a48'
+const P = '#ff8fb6', B = '#9cc6f7', W = '#ffe4ea', R = '#d9647a'
 /** Different glass for each page, all from one mould. x and y are fractions from the centre. */
 const sets: Record<string, [Blob[], Blob[]]> = {
   programs: [[{ x: 0.25, y: 0.08, s: 0.13, c: W }, { x: 0.41, y: -0.26, s: 0.062, c: R, flip: true, milk: 0.62 }, { x: 0.12, y: -0.3, s: 0.045, c: P, milk: 0.5 }, { x: 0.43, y: 0.27, s: 0.034, c: B }], [{ x: 0.14, y: 0.14, s: 0.19, c: W }, { x: -0.28, y: 0.22, s: 0.085, c: R, milk: 0.62 }]],

@@ -4,7 +4,7 @@ export async function keepCard(sentence: string, city: string | null) {
   await document.fonts.ready
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H
   const g = c.getContext('2d')! as CanvasRenderingContext2D & { fontStretch: string }, fam = getComputedStyle(document.body).fontFamily
-  const bg = g.createRadialGradient(640, 480, 80, 540, 600, 980); bg.addColorStop(0, '#f95a37'); bg.addColorStop(1, '#cb220f'); g.fillStyle = bg; g.fillRect(0, 0, W, H)
+  const bg = g.createRadialGradient(640, 480, 80, 540, 600, 980); bg.addColorStop(0, '#c24d63'); bg.addColorStop(1, '#a62b45'); g.fillStyle = bg; g.fillRect(0, 0, W, H)
   const glass = g.createLinearGradient(0, 2, 0, 36); glass.addColorStop(0, '#fff4f1'); glass.addColorStop(0.6, '#ffc9d8'); glass.addColorStop(1, '#ff9dbf')
   g.save(); g.translate(60, 110); g.scale(20, 21); g.shadowColor = '#7a0f0a66'; g.shadowBlur = 70; g.shadowOffsetY = 34; g.fillStyle = glass; g.fill(new Path2D(BUBBLE)); g.restore()
   g.strokeStyle = '#ffffffcc'; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.moveTo(300, 226); g.quadraticCurveTo(540, 170, 740, 212); g.stroke()

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 // Shared look: blown glass, a lit studio, and a backdrop that the glass can bend.
 export const col = (h: string) => new THREE.Color(h)
-export const C = { wings: '#1f0410', wingsLit: '#5c0f2c', sindoor: '#cb220f', sindoorLit: '#f95a37', rani: '#f7619b', blush: '#ffd6db', blushLit: '#fff4f1', breath: '#a9cbf0', breathLit: '#e2f0fd' }
+export const C = { wings: '#1f0410', wingsLit: '#5c0f2c', sindoor: '#a62b45', sindoorLit: '#c24d63', rani: '#f7619b', blush: '#ffd6db', blushLit: '#fff4f1', breath: '#a9cbf0', breathLit: '#e2f0fd', sky: '#bfd8f4', skyLit: '#f1f7fe' }
 
 /** A pillow with a tail. The sphere's pole becomes the tail, so detail sits where it is needed. */
 export function bubbleGeometry(w: number, h: number, depth = 0.66) {

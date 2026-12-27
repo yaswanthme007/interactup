@@ -13,9 +13,9 @@ export type Hero = { x: number; y: number; sx: number; sy: number; color: THREE.
 export type Layout = { W: number; H: number; portrait: boolean; grid: { cols: number; rows: number }; heroes: Hero[] }
 
 const LOOKS: Look[] = [
-  { base: C.sindoor, lit: C.sindoorLit }, { base: C.wings, lit: C.wingsLit }, { base: C.blush, lit: C.blushLit },
+  { base: C.sky, lit: C.skyLit }, { base: C.wings, lit: C.wingsLit }, { base: C.blush, lit: C.blushLit },
   { base: '#ff86b0', lit: '#ffc0d4', right: '#93bdec', rightLit: '#cfe5fb' }, { base: '#ffe3e4', lit: '#ffffff' },
-  { base: C.breath, lit: C.breathLit }, { base: C.wings, lit: '#3d0a1f' }, { base: C.sindoor, lit: C.sindoorLit },
+  { base: C.breath, lit: C.breathLit }, { base: C.wings, lit: '#3d0a1f' }, { base: C.sky, lit: C.skyLit },
 ]
 const CLOSING = [true, false, false, false, false, true, false]
 const rand = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
@@ -61,7 +61,7 @@ export function layoutFor(aspect: number): Layout {
   return {
     W, H, portrait, grid: portrait ? { cols: 5, rows: 6 } : { cols: 8, rows: 5 },
     heroes: [
-      portrait ? h(W * 0.23, 0.12, W * 0.2, '#ffd9e4', 0, 1) : h(W * 0.285, 1.7, big * 0.88, '#ffd9e4', 0, 1),
+      portrait ? h(W * 0.23, 0.12, W * 0.2, '#ff8fb6', 0, 1) : h(W * 0.285, 1.7, big * 0.88, '#ff8fb6', 0, 1),
       h(portrait ? 0 : W * 0.2, portrait ? -1.6 : 0, big * 0.42, '#ff9fb8', 0, 0.62),
       h(side, portrait ? -1.9 : -0.1, portrait ? W * 0.37 : big * 1.14, '#ff8fb6', 0.2),
       portrait ? h(-W * 0.07, -0.2, W * 0.32, '#ffc2cf', 0.18, 0, W * 0.24) : h(-W * 0.2, -1.1, Math.min(2.5, W * 0.15), '#ffc2cf', 0.18),
@@ -77,8 +77,8 @@ function buildTextures(N: number, L: Layout) {
   const { W, H, portrait, heroes, grid } = L, pts = india.points, hubs = Object.values(india.hubs as unknown as Record<string, number[]>)
   const tall = portrait ? Math.min(H * 0.62, (W * 0.98) / india.aspect) : Math.min(H * 0.81, (W * 0.5) / india.aspect)
   const dot = india.spacing * tall * 0.33 * Math.sqrt(6000 / N), cell = portrait ? W / (grid.cols + 0.4) : Math.min(1.3, (W * 0.5) / grid.cols), cells = grid.cols * grid.rows
-  const red = col('#e8361c'), pink = col('#ff6fa3'), amber = col('#9a5208'), marigold = col('#e8920f'), gold = col('#ffc93c'), pale = col('#ffd0dc'), blue = col('#8fbdf2'), tmp = new THREE.Color()
-  const groupC = [col('#ff5b3a'), col('#ff7fb0'), col('#8dbdf5'), col('#ffc2b0')]
+  const red = col('#c23a55'), pink = col('#ff6fa3'), amber = col('#9a5208'), marigold = col('#e8920f'), gold = col('#ffc93c'), pale = col('#ffd0dc'), blue = col('#8fbdf2'), tmp = new THREE.Color()
+  const groupC = [col('#d4566c'), col('#ff7fb0'), col('#8dbdf5'), col('#ffc2b0')]
   for (let i = 0; i < N; i++) {
     for (const f of [0, 1, 2]) put(f, i, heroes[f].x, heroes[f].y, -0.4, 0, blue)
     if (i === 1) portrait ? put(3, i, W * 0.07, -3.05, 0, W * 0.27, col('#b5d6fb'), Math.PI) : put(3, i, W * 0.2, -1.1, 0, Math.min(2.5, W * 0.15), col('#b5d6fb'), Math.PI)
@@ -137,7 +137,7 @@ export class Engine {
     this.back.mesh.layers.set(1)
     this.scene.add(this.back.mesh, this.shelf, this.crowd, this.near, this.hero, this.bits)
     if (opts.headline) this.head = new Headline(opts.headline, this.back)
-    this.resize(); document.fonts?.ready.then(() => this.head?.draw())
+    this.resize(); this.back.u.uInk.value.copy(col('#2a0616')); document.fonts?.ready.then(() => this.head?.draw())
     this.last = performance.now(); this.raf = requestAnimationFrame(this.tick)
   }
 
@@ -204,7 +204,7 @@ export class Engine {
     this.hero.rotation.y += ((clamp(tx * 0.06, 0.45) + Math.sin(t * 0.6) * 0.16 * sway) * calm + sw * Math.PI - this.hero.rotation.y) * ease(8)
     this.hero.rotation.x += ((clamp(-ty * 0.06, 0.32) + Math.sin(t * 0.47) * 0.08 * sway) * calm - this.hero.rotation.x) * ease(5)
     if (this.broken > 0) { this.broken -= dt; const D = this.dummy; this.shards.forEach((q, i) => { q.v.y -= dt * 9.5; q.p.addScaledVector(q.v, dt); D.position.copy(q.p); D.rotation.set(q.r + t * 5, q.r * 2 + t * 4, q.r); D.scale.setScalar(q.s * Math.min(1, this.broken * 1.6)); D.updateMatrix(); this.bits.setMatrixAt(i, D.matrix) }); this.bits.instanceMatrix.needsUpdate = true; if (this.broken <= 0) { this.born = 0; this.jolt = 0 } }
-    this.bits.visible = this.broken > 0; this.hero.visible = sx > 0.03 && this.broken <= 0; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : 0; this.hg.u.uVoice.value = Math.min(1, this.level + this.jolt * 0.75 + rush)
+    this.bits.visible = this.broken > 0; this.hero.visible = sx > 0.03 && this.broken <= 0; this.hg.u.uColor.value.copy(A.color).lerp(B.color, e); this.hg.u.uRough.value = mix(A.rough, B.rough); this.hg.u.uMilk.value = s > 6 ? 0.8 * e : s < 1 ? 0.22 * (1 - e) : 0; this.hg.u.uVoice.value = Math.min(1, this.level + this.jolt * 0.75 + rush)
     const dots = mix(A.dots, B.dots) * (this.hideDots ? 0 : 1) * (this.spoken ? 1 - smooth((s - 0.4) / 0.3) : 1)
     this.dots.forEach((d, i) => { d.position.set((i - 1) * 0.47, still || s > 0.6 ? 0 : Math.max(0, Math.sin(t * 4.2 - i * 0.75)) * 0.17, 0).multiply(this.hero.scale).applyEuler(this.hero.rotation).add(this.hero.position); d.scale.setScalar(Math.max(0.0001, sx * Math.min(1, dots * 1.6))); d.visible = dots > 0.02 && this.broken <= 0 })
 

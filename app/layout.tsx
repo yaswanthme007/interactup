@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', siteName: 'InteractUp', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
 }
-export const viewport: Viewport = { themeColor: '#cb220f', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: '#bfd8f4', width: 'device-width', initialScale: 1 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="en-IN" className={`${latin.variable} ${deva.variable} ${tamil.variable} ${bangla.variable}`} suppressHydrationWarning><body><Shell>{children}</Shell></body></html>

@@ -73,7 +73,7 @@ export function Story() {
       if (Math.abs(p - phase) < 0.0005) return
       phase = p
       scenes.forEach((s, i) => { const d = Math.abs(p - i); s.style.setProperty('--v', clamp((0.5 - d) / 0.24).toFixed(3)); s.style.setProperty('--s', p < i ? '1' : '-1'); s.toggleAttribute('data-live', d < 0.5) })
-      stage.style.backgroundColor = ['#cb220f', '#1f0410', '#ffd6db', '#ffc0d4', '#ffe3e4', '#a9cbf0', '#1f0410', '#cb220f'][Math.round(p)]
+      stage.style.backgroundColor = ['#bfd8f4', '#1f0410', '#ffd6db', '#ffc0d4', '#ffe3e4', '#a9cbf0', '#1f0410', '#bfd8f4'][Math.round(p)]
       count.textContent = (Math.max(1, Math.round(6000 * Math.pow(clamp((p - 5.1) / 0.85), 3))) + (onMap.current ? 1 : 0)).toLocaleString('en-IN')
       el.style.setProperty('--p', String(p / 7))
     }
@@ -155,7 +155,7 @@ export function Story() {
       </div>
 
       <div className="scenes">
-        <section className="scene on-ink" aria-label={chapters[0]}><div className="pin" onClick={tap}>
+        <section className="scene first" aria-label={chapters[0]}><div className="pin" onClick={tap}>
           <h1 className="hero-title" lang={ui} aria-label="Say it out loud."><span>{t('Say it')}</span><br /><span>{t('out')}</span> <br className="only-tall" /><span>{t('loud.')}</span></h1>
           <div className="hero-foot">
             <p className="lead">{t('A free community where 6,000+ students and young professionals across India practise speaking, compete, and build real projects together.')}</p>
@@ -164,7 +164,7 @@ export function Story() {
               {mic === 'no'
                 ? <button className="btn" onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)} onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(true) } }} onKeyUp={() => press(false)}>{t('Hold to speak up')}</button>
                 : <button className="btn" onClick={speak} aria-pressed={mic === 'on' || mic === 'heard'}>{mic === 'asking' ? t('Allow the microphone') : mic === 'on' ? t('Listening. Say hello') : mic === 'heard' ? t('Stop listening') : t('Say hello')}</button>}
-              <Link className="btn line" href="/join">{t('Find your place')}</Link>
+              <Link className="btn line-ink" href="/join">{t('Find your place')}</Link>
             </div>
             <p className="hint" role="status">{mic === 'no' ? t('No microphone, no problem. Hold the button and watch the bubble.') : mic === 'on' ? t('Louder makes it grow.') : mic === 'heard' ? t('It heard you. Try again, louder.') : t('Uses your microphone to move the bubble. Nothing is recorded. You can also just tap it.')}</p>
             <button className="plain skip-story" onClick={() => go(7)}>{t('Skip the story')}</button>
@@ -250,7 +250,7 @@ export function Story() {
         </div></section>
       </div>
 
-      <nav className={`rail ${[0, 1, 6, 7].includes(here) ? 'lit' : ''}`} aria-label="Story chapters"><ol>{chapters.map((c, i) => <li key={c}><button onClick={() => go(i)} aria-current={here === i ? 'step' : undefined}><span>{c}</span></button></li>)}</ol></nav>
+      <nav className={`rail ${[1, 6].includes(here) ? 'lit' : ''}`} aria-label="Story chapters"><ol>{chapters.map((c, i) => <li key={c}><button onClick={() => go(i)} aria-current={here === i ? 'step' : undefined}><span>{c}</span></button></li>)}</ol></nav>
     </div>
   )
 }

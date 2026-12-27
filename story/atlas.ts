@@ -27,7 +27,7 @@ export class Atlas {
   get turned() { return [this.spinTo, this.tipTo] as const }
   set(cities: string[]) {
     for (const o of [...this.live.children] as THREE.Mesh[]) { this.live.remove(o); if (o.geometry !== this.geo) o.geometry.dispose(); (o.material as THREE.Material).dispose() } this.pins = []; this.born = this.t
-    const tone = ['#ff6fa3', '#ffd0dc', '#8fbdf2', '#ff5b3a'].map(col), at = cities.map(c => { const [x, y] = mapXY(c); return new THREE.Vector3(x * S, y * S, 0) }), heat = this.u.uHeat.value as THREE.Vector2[]; heat.forEach((h, i) => (at[i] ? h.set(at[i].x, at[i].y) : h.set(99, 99)))
+    const tone = ['#ff6fa3', '#ffd0dc', '#8fbdf2', '#d4566c'].map(col), at = cities.map(c => { const [x, y] = mapXY(c); return new THREE.Vector3(x * S, y * S, 0) }), heat = this.u.uHeat.value as THREE.Vector2[]; heat.forEach((h, i) => (at[i] ? h.set(at[i].x, at[i].y) : h.set(99, 99)))
     at.forEach((p, i) => {
       const newest = i === at.length - 1, m = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: { uC: { value: newest ? col('#ffffff') : tone[i % 4] } }, vertexShader: 'varying vec3 vN, vP; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vP = mv.xyz; vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*mv; }', fragmentShader: GLOSS })), same = at.slice(0, i).filter(q => q.distanceTo(p) < 0.1).length
       m.position.set(p.x + 0.12, p.y, 0.42 + same * 0.42); m.rotation.x = 1.05; m.userData.s = newest ? 0.36 : 0.25; this.live.add(m); this.pins.push({ m, born: i * 0.42 })

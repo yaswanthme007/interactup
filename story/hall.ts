@@ -101,7 +101,7 @@ export class Hall {
     const parts = [back, cushion.toNonIndexed(), foot.toNonIndexed()], chair = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); cushion.dispose(); foot.dispose()
     const chairs = new THREE.InstancedMesh(chair, this.solid('c = lit(vP,n,vec3(.42,.025,.03)); c += vec3(1.,.4,.16)*.025*pow(max(n.y,0.),4.);'), at.length), d = new THREE.Object3D()
     const g = bubbleGeometry(small ? 16 : 22, small ? 12 : 16, 0.62), N = at.length, seat = new Float32Array(N * 4), colr = new Float32Array(N * 3), order = new Float32Array(N), id = new Float32Array(N)
-    const tones = ['#ff6f91', '#ff9dbf', '#e8361c', '#ffd0dc', '#8fbdf2', '#ffb03a', '#ff7a4d'].map(col), mid = (c: number) => Math.abs(c)
+    const tones = ['#ff6f91', '#ff9dbf', '#c23a55', '#ffd0dc', '#8fbdf2', '#ffb03a', '#d4566c'].map(col), mid = (c: number) => Math.abs(c)
     // People take the front and middle first, with a little disorder.
     const rank = at.map((p, i) => ({ i, k: p[3] * 1.5 + mid(p[0]) * 0.17 + rand(i) * 5.5 })).sort((a, b) => a.k - b.k)
     at.forEach(([x, y, z, r], i) => { d.position.set(x, y, z); d.rotation.y = Math.atan2(-x, 6 - z); d.updateMatrix(); chairs.setMatrixAt(i, d.matrix); seat.set([x, y, z, rand(i + 3)], i * 4); tones[Math.floor(rand(i + 90 + r) * tones.length)].toArray(colr, i * 3); id[i] = i })

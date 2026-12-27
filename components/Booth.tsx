@@ -54,10 +54,10 @@ export function Booth() {
   const again = () => { setTopic(n => (n + 1 + Math.floor(Math.random() * (topics.length - 1))) % topics.length); setStep('ready'); setRes(null); setLive('') }
   const save = async () => {
     if (!res) return; await document.fonts.ready; const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d')!, fam = getComputedStyle(document.body).fontFamily
-    g.fillStyle = '#cb220f'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#ffe3e4'; g.save(); g.translate(60, 60); g.scale(20, 19); g.fill(new Path2D('M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z')); g.restore()
+    g.fillStyle = '#a62b45'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#ffe3e4'; g.save(); g.translate(60, 60); g.scale(20, 19); g.fill(new Path2D('M24 2C11 2 2 8.6 2 18c0 5 2.5 9.2 6.7 12.1C8.5 33 7.3 35.6 5 38c4.7-.5 8.6-2 11.6-4.7 2.3.5 4.8.7 7.4.7 13 0 22-6.6 22-16S37 2 24 2Z')); g.restore()
     g.fillStyle = '#2a0616'; g.textAlign = 'center'; g.font = `800 150px ${fam}`; g.fillText(`${Math.round(res.talk)} seconds`, 540, 350); g.font = `500 44px ${fam}`
     const ws = topics[topic % topics.length].split(' '); let line = '', y = 430; for (const w of ws) { if (g.measureText(line + w).width > 700) { g.fillText(line.trim(), 540, y); y += 50; line = '' } line += w + ' ' } g.fillText(line.trim(), 540, y)
-    const m = Math.max(...res.wave, 0.02); g.fillStyle = '#cb220f'; res.wave.forEach((v, i) => { const h = 8 + (v / m) * 120; g.fillRect(110 + i * 9, 880 - h / 2, 6, h) })
+    const m = Math.max(...res.wave, 0.02); g.fillStyle = '#a62b45'; res.wave.forEach((v, i) => { const h = 8 + (v / m) * 120; g.fillRect(110 + i * 9, 880 - h / 2, 6, h) })
     g.fillStyle = '#fff'; g.font = `600 40px ${fam}`; g.fillText('I said it out loud. Your turn. InteractUp', 540, 1010)
     c.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-30-seconds.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000) })
   }

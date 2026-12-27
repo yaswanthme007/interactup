@@ -4,7 +4,7 @@ import { Behind, C, Headline, backdrop, bubbleGeometry, col, glass, type Look } 
 
 export type Tone = 'red' | 'pink' | 'blue' | 'dark'
 export type Blob = { x: number; y: number; s: number; c: string; flip?: boolean; milk?: number }
-const LOOK: Record<Tone, Look> = { red: { base: C.sindoor, lit: C.sindoorLit }, pink: { base: '#ff9dbf', lit: '#ffe0ea' }, blue: { base: C.breath, lit: C.breathLit }, dark: { base: C.wings, lit: '#6d1233' } }
+const LOOK: Record<Tone, Look> = { red: { base: '#74233a', lit: '#94405a' }, pink: { base: '#ff9dbf', lit: '#ffe0ea' }, blue: { base: C.breath, lit: C.breathLit }, dark: { base: C.wings, lit: '#6d1233' } }
 
 /** The same glass, composed once for the top of a page. */
 export function mountStill(canvas: HTMLCanvasElement, host: HTMLElement, o: { tone: Tone; blobs: Blob[]; tall: Blob[]; mirror?: boolean; anchor?: string }) {
